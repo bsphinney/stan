@@ -436,10 +436,10 @@ def _compute_pts_peak_bruker(
 
 
 def extract_dia_metrics(
-    report_path: Path,
+    report_path: str | Path,
     q_cutoff: float = 0.01,
     gradient_min: float | None = None,
-    raw_path: Path | None = None,
+    raw_path: str | Path | None = None,
     vendor: str | None = None,
 ) -> dict:
     """Extract DIA QC metrics from DIA-NN report.parquet.
@@ -459,6 +459,10 @@ def extract_dia_metrics(
     Returns:
         Dict of metric name → value.
     """
+    # stan watch and the CLI pass strings; the Hive pipeline passes Paths.
+    report_path = Path(report_path)
+    raw_path = Path(raw_path) if raw_path is not None else None
+
     # Read all available columns first to discover RT-related columns
     all_cols = pl.read_parquet_schema(report_path)
     available = set(all_cols.keys()) if hasattr(all_cols, 'keys') else set(all_cols)

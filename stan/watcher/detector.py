@@ -80,10 +80,25 @@ def detect_thermo_mode(
     """
     metadata_path = output_dir / f"{raw_path.stem}-metadata.json"
 
+    # The Linux build is a .dll that runs under dotnet. The Windows build is a
+    # .NET Framework .exe, which dotnet cannot run.
+    command = [str(trfp_path)]
+    if trfp_path.suffix.lower() == ".dll":
+        from stan.tools.trfp import _find_dotnet
+
+        try:
+            command.insert(0, _find_dotnet())
+        except RuntimeError as e:
+            logger.error("Cannot detect Thermo acquisition mode: %s", e)
+            return AcquisitionMode.UNKNOWN
+
     try:
+        # It exits 255 if the folder is missing, as it is before the
+        # instrument's first search.
+        output_dir.mkdir(parents=True, exist_ok=True)
         subprocess.run(
             [
-                "dotnet", str(trfp_path),
+                *command,
                 f"-i={raw_path}",
                 f"-b={metadata_path}",
                 "-f=4",
@@ -96,7 +111,7 @@ def detect_thermo_mode(
         )
     except FileNotFoundError:
         logger.error(
-            "dotnet or ThermoRawFileParser not found at %s. "
+            "ThermoRawFileParser not found at %s. "
             "Cannot detect Thermo acquisition mode.",
             trfp_path,
         )

@@ -24,6 +24,13 @@ announcing it.
   not Mode C. The watcher now proves such a `.d` complete from its own frame
   index, and it also waits while the data file's modification time is still
   moving, so a preallocated copy is not searched early.
+- **Thermo DIA runs were searched but never stored** by `stan watch`. Reading
+  the results crashed on a path type, and only the log said so. Modes A and B
+  only. To recover such a run, copy its `.raw` in again, or restart the watcher
+  with `startup_catchup_days` covering its date.
+- **Thermo DIA/DDA detection failed on an instrument's first run, and on every
+  run on Windows**, so a DDA run was searched as DIA. The output folder did not
+  exist yet, and the Windows build was started through `dotnet`.
 - **The dashboard no longer opens to every network when Tailscale is running.**
   It listened on `0.0.0.0`, and it has no login. It now listens on `127.0.0.1`
   and the Tailscale address only. `--host` is now always used exactly as given;
