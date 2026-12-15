@@ -587,7 +587,9 @@ set -euo pipefail
 # search engines invoked by stan.community.scripts.run_one_v1.
 source /etc/profile.d/modules.sh 2>/dev/null || true
 module load apptainer 2>/dev/null || true
-module load dotnet-core-sdk/8.0.4 2>/dev/null || true
+# No version: HPCCF replaces them (8.0.4 went away on 2026-12-14).
+module load dotnet-core-sdk 2>/dev/null || true
+command -v dotnet >/dev/null || echo "WARNING: dotnet not found; Thermo metadata and DDA conversion will fail" >&2
 
 # 4DFF (Bruker uff-cmdline2) lives on shared Quobyte storage and
 # needs LD_LIBRARY_PATH for libtbb.so.2 plus STAN_BRUKER_FF_DIR for
@@ -687,7 +689,9 @@ set -euo pipefail
 # defensively in case rawmeat falls back to ThermoRawFileParser for
 # Thermo .raw mzML conversion.
 source /etc/profile.d/modules.sh 2>/dev/null || true
-module load dotnet-core-sdk/8.0.4 2>/dev/null || true
+# No version: HPCCF replaces them (8.0.4 went away on 2026-12-14).
+module load dotnet-core-sdk 2>/dev/null || true
+command -v dotnet >/dev/null || echo "WARNING: dotnet not found; Thermo metadata and DDA conversion will fail" >&2
 
 # STAN venv on shared Quobyte storage.
 source {venv}/bin/activate

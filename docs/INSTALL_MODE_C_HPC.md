@@ -283,11 +283,11 @@ Edit these in `$STAN_HOME/src` on your site branch and commit them. Change nothi
 | 〃 | `TRFP_DLL` | `/quobyte/…/ThermoRawFileParser.dll` | `~/.stan/tools/ThermoRawFileParser/ThermoRawFileParser.dll`, written as an absolute path |
 | 〃 | `--bind` list in `run_diann()` | `/quobyte`, `/nfs`, `/tmp` | your storage roots plus `/tmp`. Apptainer fails outright if a bind source does not exist |
 | `stan/community/scripts/dispatch_hive.py` | `_MONITOR_SLURM` | `low` / `publicgrp-low-qos` / `publicgrp` | a valid triple of yours, ideally cheap or preemptible (the job keeps `--requeue`) |
-| 〃 | `_render_sbatch()`: `module load apptainer`, `module load dotnet-core-sdk/8.0.4` | UC Davis module names | your module names. Both lines end in `\|\| true`, so a wrong name fails silently |
+| 〃 | `_render_sbatch()`: `module load apptainer`, `module load dotnet-core-sdk` | UC Davis module names | your module names. Both lines end in `\|\| true`, so a wrong name fails silently |
 | 〃 | `_render_sbatch()`: `bruker_ff_dir` | `/quobyte/proteomics-grp/brett/bruker_ff` | `$STAN_HOME/tools/bruker_ff` (or leave it; 4DFF is then skipped) |
 | 〃 | `_render_sbatch()`: `export STAN_DB_BACKEND=pg` and the `PGPASSWORD` block | UC Davis PG Farm | **delete these lines**. Otherwise every QC job fails at the DB write with `no PG Farm password` |
 | 〃 | `_render_sbatch()` | — | optional: add `export STAN_TRFP_SIF=$STAN_HOME/tools/trfp.sif` for Thermo PEG |
-| 〃 | `_render_monitor_sbatch()`: `module load dotnet-core-sdk/8.0.4` | UC Davis module name | your .NET module |
+| 〃 | `_render_monitor_sbatch()`: `module load dotnet-core-sdk` | UC Davis module name | your .NET module |
 
 Leave these alone. They are harmless or unused off-site:
 
@@ -812,7 +812,7 @@ Two different things need .NET:
 Try these in order:
 
 1. **An image with .NET inside.** This makes the DIA-NN half a non-issue on the host.
-2. **A cluster module** (`module avail dotnet`). UC Davis uses `dotnet-core-sdk/8.0.4`.
+2. **A cluster module** (`module avail dotnet`). UC Davis uses `dotnet-core-sdk`.
 3. **A user install on shared storage**, which needs no sudo:
 
    ```bash

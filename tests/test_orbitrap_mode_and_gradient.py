@@ -44,3 +44,11 @@ def test_file_name_beats_scan_ratio_but_not_method_name():
     assert _parse_thermo_scan_filters({"MsData": ratio}, raw) == AcquisitionMode.DDA_ORBITRAP
     method = [{"name": "instrument method", "value": "HeLa_DIA_30m.meth"}]
     assert _parse_thermo_scan_filters({"SampleData": method}, raw) == AcquisitionMode.DIA_ORBITRAP
+
+
+def test_hive_jobs_do_not_pin_a_dotnet_version():
+    """The cluster drops old versions, and a failed load is silent."""
+    source = Path(detector.__file__).parents[1] / "community/scripts/dispatch_hive.py"
+    loads = [ln for ln in source.read_text().splitlines() if ln.startswith("module load dotnet")]
+    assert len(loads) == 2
+    assert not any("dotnet-core-sdk/" in ln for ln in loads)

@@ -38,6 +38,10 @@ announcing it.
   for a 30 min run, 88 for 60. The gradient is now derived from the run's own
   SPD. Peak capacity is computed from it, so it was also too high. Rows already
   stored are not changed by this release.
+- **Hive jobs asked for a `dotnet` module version that no longer exists**, and the
+  error was discarded. Orbitrap metadata and DDA searches would have failed from
+  2026-12-14. Jobs now load the cluster's default version and warn if `dotnet`
+  is missing.
 - **The dashboard no longer opens to every network when Tailscale is running.**
   It listened on `0.0.0.0`, and it has no login. It now listens on `127.0.0.1`
   and the Tailscale address only. `--host` is now always used exactly as given;

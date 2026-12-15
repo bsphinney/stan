@@ -12,7 +12,7 @@
 | User | `brettsp` (the UC Davis maintainer) |
 | SSH key | `~/.ssh/id_ed25519` |
 | Login nodes | `ssh hive` lands on `login1`. **STAN's crontab is on `login2`** (the cron logs say `on login2`), and `crontab -l` on `login1` prints `no crontab for brettsp` |
-| Modules used by STAN | `python/3.11.9`, `dotnet-core-sdk/8.0.4`, `apptainer` (`apptainer/latest` is the default) |
+| Modules used by STAN | `python/3.11.9`, `dotnet-core-sdk`, `apptainer` (`apptainer/latest` is the default) |
 
 SLURM triples: `sacctmgr -nP list assoc user=brettsp format=account,partition,qos`, checked 2026-09-29. Each row is one valid `--account` / `--partition` / `--qos` combination. Never mix across rows.
 
@@ -52,7 +52,7 @@ Tools the job body uses. These are the constants in `stan/community/scripts/run_
 | `DIANN_SIF` / `DIANN_BIN` | `/quobyte/proteomics-grp/dia-nn/diann_2.3.0.sif` / `/diann-2.3.0/diann-linux` | .NET bundled; reads `.raw`, `.d` and `.mzML` |
 | `SAGE_BIN` | `/quobyte/proteomics-grp/de-limp/cascadia/sage-v0.14.7-x86_64-unknown-linux-gnu/sage` | The v0.14.7 release binary; `--version` prints `sage 0.14.6` |
 | `ASSET_CACHE` | `/quobyte/proteomics-grp/brett/stan_community_assets` | Community FASTA + spectral libraries |
-| `TRFP_DLL` | `/quobyte/proteomics-grp/tools/ThermoRawFileParser/ThermoRawFileParser.dll` | Run as `dotnet <dll>` with `dotnet-core-sdk/8.0.4` loaded |
+| `TRFP_DLL` | `/quobyte/proteomics-grp/tools/ThermoRawFileParser/ThermoRawFileParser.dll` | Run as `dotnet <dll>` with `dotnet-core-sdk` loaded |
 | `STAN_TRFP_SIF` default | `/quobyte/proteomics-grp/STAN/historical_bsa/trfp.sif` | ThermoRawFileParser 1.4.5 image for Thermo PEG ([PEG_WATCH.md](PEG_WATCH.md#thermo-peg-on-hive)) |
 | `STAN_BRUKER_FF_DIR` | `/quobyte/proteomics-grp/brett/bruker_ff` | 4DFF binary at `linux/uff-cmdline2`; needs `LD_LIBRARY_PATH` to include `linux/` |
 | TRFP for mode detection | `/home/brettsp/.stan/tools/ThermoRawFileParser/` | Auto-downloaded by `stan.tools.trfp.ensure_installed()` |

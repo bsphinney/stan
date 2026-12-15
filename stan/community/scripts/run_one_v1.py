@@ -40,7 +40,7 @@ SAGE_BIN = (
 ASSET_CACHE = "/quobyte/proteomics-grp/brett/stan_community_assets"
 # ThermoRawFileParser on Hive is a .NET 8 app; the native launcher
 # pins to host 8.0.22 which Hive's module system doesn't ship.
-# Invoking via `dotnet <dll>` with the dotnet-core-sdk/8.0.4 module
+# Invoking via `dotnet <dll>` with the dotnet-core-sdk module
 # loaded works — TRFP only needs a compatible runtime, not the exact
 # host version. Keep this as a list because run_sage_local forwards
 # lists straight to subprocess.
