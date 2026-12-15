@@ -1684,10 +1684,19 @@ async def api_ui_prefs() -> dict:
 
 
 @app.get("/api/instruments/{instrument}/events")
-async def api_events(instrument: str, limit: int = 50) -> list[dict]:
-    """Fetch maintenance events for an instrument."""
+async def api_events(instrument: str, request: Request, limit: int = 50) -> list[dict]:
+    """Fetch maintenance events for an instrument.
+
+    The hosted site is public, so visitors who are not signed-in operators
+    get the part of ``created_by`` before the @, not the email address.
+    """
+    from stan.dashboard.auth import is_privileged
     from stan.db import get_events
-    return get_events(instrument=instrument, limit=limit)
+    events = get_events(instrument=instrument, limit=limit)
+    if is_readonly() and not is_privileged(request):
+        events = [{**e, "created_by": (e.get("created_by") or "").split("@")[0] or None}
+                  for e in events]
+    return events
 
 
 class LogEventRequest(BaseModel):

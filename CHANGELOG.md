@@ -11,6 +11,20 @@ deferred items: [`docs/V1_PRERELEASE_CHECKLIST.md`](docs/V1_PRERELEASE_CHECKLIST
 
 ---
 
+## [1.2.26] — 2026-12-15
+
+- **The public dashboard no longer shows staff email addresses** in the
+  maintenance log. Visitors see the name before the @; signed-in operators see
+  the whole address.
+- **Trends said "No runs in database yet" while loading.** It now says it is
+  loading, and reports an error if the request fails. Fleet no longer flashes
+  "No QC data" either.
+- **Fleet:** the Week at a glance card ran past the page edge with three
+  instruments. An instrument with no logged column change says so, instead of
+  an age counted from its oldest run ("17130 days").
+- **Maintenance:** falling column wear read "+-11%".
+- The Config tab no longer appears and then vanishes on read-only sites.
+
 ## [1.2.25] — 2026-12-15
 
 Fixes found by installing STAN from scratch, as a new lab would, before

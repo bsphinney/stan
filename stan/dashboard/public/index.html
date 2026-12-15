@@ -123,6 +123,8 @@
     .peg-num { font-variant-numeric: tabular-nums; }
     .peg-fine { color: var(--muted); font-size: .8rem; }
     .peg-hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 22px; align-items: stretch; }
+    .fleet-zone { display: grid; grid-template-columns: var(--fleet-cols); gap: 1rem; align-items: stretch; margin-bottom: 1rem; }
+    @media (max-width: 1100px) { .fleet-zone { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); } }
     @media (max-width: 860px) { .peg-hero { grid-template-columns: 1fr; } }
     .peg-hero h2 { margin: 6px 0 8px; font-size: clamp(1.45rem, 2.6vw, 2rem); line-height: 1.15; font-weight: 750; letter-spacing: -.01em; text-wrap: balance; }
     .peg-lab { color: var(--accent-hi); }
@@ -2002,7 +2004,8 @@
     /* ── Last QC Badge ─────────────────────────────────────────────── */
 
     function LastQcBadge({ instrument }) {
-      const { data } = useFetch(`/api/instruments/${encodeURIComponent(instrument)}/last-qc`, [instrument]);
+      const { data, loading } = useFetch(`/api/instruments/${encodeURIComponent(instrument)}/last-qc`, [instrument]);
+      if (loading && !data) return null;
       if (!data || data.hours_ago == null) return <span style={{fontSize:'0.75rem', color:'var(--muted)'}}>No QC data</span>;
 
       const h = data.hours_ago;
@@ -2036,7 +2039,10 @@
     /* ── Column Lifetime Badge ─────────────────────────────────────── */
 
     function ColumnLifeBadge({ instrument }) {
-      const { data } = useFetch(`/api/instruments/${encodeURIComponent(instrument)}/column-life`, [instrument]);
+      const { data, loading } = useFetch(`/api/instruments/${encodeURIComponent(instrument)}/column-life`, [instrument]);
+      if (loading && !data) return <span style={{fontSize:'0.75rem', color:'var(--muted)'}}>Loading column…</span>;
+      if (data && !data.column_installed)
+        return <span style={{fontSize:'0.75rem', color:'var(--muted)'}}>No column change logged</span>;
       if (!data || (!data.days_on_column && !data.total_injections_on_column && !data.qc_runs_since_change))
         return <span style={{fontSize:'0.75rem', color:'var(--muted)'}}>No column data</span>;
 
@@ -3145,7 +3151,7 @@
             Sample/Blank cells blue when runs present, dim when none.
           </p>
           <div style={{display:'grid',
-                       gridTemplateColumns: `minmax(110px, auto) minmax(54px, auto) repeat(7, 1fr)`,
+                       gridTemplateColumns: `minmax(0, 104px) auto repeat(7, minmax(0, 1fr))`,
                        gap:'0.2rem', fontSize:'0.72rem',
                        fontVariantNumeric:'tabular-nums'}}>
             {/* Header row: corner, class label header, 7 day labels */}
@@ -5950,7 +5956,7 @@ function BFailTable({ rows }) {
             Column lifetimes — injections delivered
           </h4>
           <p style={{ color: 'var(--muted)', fontSize: '.78rem', margin: '0 0 .5rem' }}>
-            Boundaries are found in the pressure record. The maintenance log says <em>which</em>
+            Boundaries are found in the pressure record. The maintenance log says <em>which</em>{' '}
             column; the pressure says <em>when</em> — where they differ, the difference is shown.
           </p>
           <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -5963,7 +5969,7 @@ function BFailTable({ rows }) {
                       (prev.injections_per_day ? `, ${evNum(prev.injections_per_day, 0)}/day` : '')
                       : 'none recorded'} />
             {prev && prev.resistance_change_pct != null && (
-              <EvTile label="Previous column — wear" value={`+${evNum(prev.resistance_change_pct, 0)}%`}
+              <EvTile label="Previous column — wear" value={`${prev.resistance_change_pct > 0 ? '+' : ''}${evNum(prev.resistance_change_pct, 0)}%`}
                       tone={prev.resistance_change_pct > 25 ? 'var(--warn)' : 'var(--text)'}
                       note="resistance rise over its life" />
             )}
@@ -6013,7 +6019,7 @@ function BFailTable({ rows }) {
                       <td style={{ padding: '.25rem .5rem', textAlign: 'right' }}>{evNum(c.days, 1)}</td>
                       <td style={{ padding: '.25rem .5rem', textAlign: 'right' }}>
                         {c.resistance_change_pct != null
-                          ? `+${evNum(c.resistance_change_pct, 0)}%` : '—'}
+                          ? `${c.resistance_change_pct > 0 ? '+' : ''}${evNum(c.resistance_change_pct, 0)}%` : '—'}
                       </td>
                       <td style={{ padding: '.25rem .5rem' }}>
                         <span title={PROV[c.boundary_provenance] || ''}>
@@ -6945,7 +6951,7 @@ function BFailTable({ rows }) {
 
     function TrendCharts() {
       // Pull instruments from actual runs in the DB, not from instruments.yml config
-      const { data: allRuns } = useFetch('/api/runs?limit=1000');
+      const { data: allRuns, error: runsError } = useFetch('/api/runs?limit=1000');
       const [selected, setSelected] = useState(null);
       const [trends, setTrends] = useState(null);
       const [events, setEvents] = useState([]);
@@ -7004,7 +7010,7 @@ function BFailTable({ rows }) {
         <div>
           <div className="tabs" style={{marginBottom: '1rem'}}>
             {names.length === 0 ? (
-              <div style={{color:'var(--muted)'}}>No runs in database yet. Run a baseline first.</div>
+              <div style={{color:'var(--muted)'}}>{runsError ? `Could not load runs: ${runsError}` : !allRuns ? 'Loading trends…' : 'No runs in database yet. Run a baseline first.'}</div>
             ) : names.map(n => <div key={n} className={`tab ${n === selected ? 'active' : ''}`} onClick={() => setSelected(n)}>{n}</div>)}
           </div>
           {selected && (
@@ -8054,10 +8060,9 @@ function BFailTable({ rows }) {
           const gridTemplate =
             nInst === 1 ? 'minmax(300px, 380px) 1fr'
             : nInst === 2 ? 'minmax(300px, 360px) minmax(300px, 360px) 1fr'
-            : 'minmax(280px, 340px) minmax(280px, 340px) minmax(280px, 340px) 1fr';
+            : 'repeat(3, minmax(0, 1fr)) minmax(360px, 1.4fr)';
           return (
-            <div style={{display:'grid', gridTemplateColumns: gridTemplate,
-                         gap:'1rem', alignItems:'stretch'}}>
+            <div className="fleet-zone" style={{'--fleet-cols': gridTemplate}}>
               {instrumentCards}
               <WeekHeatmap instruments={instruments.map(([n]) => n)} />
             </div>
@@ -11572,11 +11577,11 @@ function BFailTable({ rows }) {
 
       // Config edits the LOCAL instruments.yml. On a Hive/PG-backed install
       // the searching happens on the cluster and that file isn't the one in
-      // force, so the tab is inert at best and misleading at worst. Default
-      // to showing it until the server says otherwise, so a plain
-      // single-instrument install never flickers the tab away.
-      const { data: caps } = useFetch('/api/capabilities', []);
-      const showConfig = caps ? caps.show_config !== false : true;
+      // force, so the tab is inert at best and misleading at worst. Wait
+      // for the answer: the hosted site takes seconds to reply, and showing
+      // the tab first moved every later tab under the visitor's pointer.
+      const { data: caps, error: capsError } = useFetch('/api/capabilities', []);
+      const showConfig = caps ? caps.show_config !== false : !!capsError;
       const TABS = [
         ['live', "This Week's QCs"], ['history', 'QC History'], ['trends', 'Trends'],
         ['peg', 'PEG'],

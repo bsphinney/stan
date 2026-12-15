@@ -3187,7 +3187,9 @@ def get_column_lifetime(instrument: str, db_path: Path | None = None) -> dict:
         "depth_trend_pct_per_week": None,
     }
 
-    if runs_list:
+    # With no logged change the column's age is unknown. Counting from the
+    # oldest run showed "17130 days" for an Exploris with a 1980 file date.
+    if runs_list and last_change:
         first = datetime.fromisoformat(runs_list[0]["run_date"].replace("Z", "+00:00"))
         last_dt = datetime.fromisoformat(runs_list[-1]["run_date"].replace("Z", "+00:00"))
         # Defend against tz-mixed legacy rows — same hazard as
