@@ -2,7 +2,7 @@
 
 > **Audience**: an AI agent, or a person, who is installing or checking STAN
 > on a Windows acquisition PC. The install steps themselves are in the
-> README, under [Mode A — instrument PC (Windows)](../README.md#mode-a--instrument-pc-windows).
+> README, under [Mode A — instrument PC (Windows)](INSTALL_MODE_A_WINDOWS.md).
 > This page holds what those steps link to: what the Windows scripts really
 > do, every config key, sharing, load, verification and troubleshooting.
 >
@@ -437,8 +437,8 @@ declined.
   somewhere else. Check `Test-Path Y:\STAN`, and tell the human if it is
   True.
 - **Dashboard.** It listens on `127.0.0.1:8421`. If Tailscale is logged in,
-  it binds `0.0.0.0` so that the tailnet can reach it; the Windows firewall
-  still decides. The page loads scripts from `cdn.jsdelivr.net` and
+  it also listens on the Tailscale address, and on no other network; the
+  Windows firewall still decides. The page loads scripts from `cdn.jsdelivr.net` and
   `cdn.plot.ly`.
 
 ---
@@ -498,7 +498,7 @@ Run these in a **new** PowerShell window, so that the updated `PATH` loads.
 | `Missing closing }` at install start | A non-ASCII character in `install_stan.ps1` (regression of the 2026-05-08 bug 1) | Do not retry. Open an issue with the full output. |
 | `Active watchers: 0` / "No enabled instruments configured" | A block is missing `enabled: true` (`stan list-watch` shows `no` under *Enabled*) | Add it, or run `stan add-watch <its folder> --vendor bruker\|thermo -y`, which adds only the missing keys. |
 | The watcher runs, but new files are ignored | The block has no `vendor` or `extensions` (for example, one written by an older `stan setup`), or the name does not match `qc_pattern` | Add the missing keys with `stan add-watch <its folder> --vendor bruker\|thermo -y`, or fix `qc_pattern`, then restart; check with `stan watch-status --days 1`. |
-| A Bruker `.d` is never processed | It was already complete when it appeared (a fast copy or a move), so no growth was seen | Restart `stan.bat` with `startup_catchup_days` > 0, or wait for a real acquisition. |
+| A Bruker `.d` is never processed | It was moved (renamed) into the folder, which the watcher does not see; or its copy is incomplete (the index lists spectra that `analysis.tdf_bin` does not hold) | Copy it again, or restart `stan.bat` with `startup_catchup_days` > 0, or wait for a real acquisition. |
 | A DIA search fails, and the log mentions `_community_assets` | There is no library | Do README step 4 and set `lib_path`. |
 | Output in an odd folder (next to `stan.bat`) | No `output_dir` | Set it. |
 | YAML error such as `expected '<document start>'` | The file was saved with a BOM, or as UTF-16 | Re-save it as ASCII (`Set-Content -Encoding ASCII`) or UTF-8 without a BOM. |

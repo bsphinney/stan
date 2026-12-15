@@ -137,7 +137,8 @@ def test_decodes_32bit_uncompressed(tmp_path, decoder):
     p = _write(tmp_path, _mzml([_spectrum(0, 1, mz, inten, mz_bits=32, in_bits=32,
                                           mz_compress=False, in_compress=False)]))
     (scan,) = list(peg_trfp.iter_mzml_ms1(p, 80))
-    assert scan == pytest.approx(list(zip(mz, inten)))
+    assert [v for pair in scan for v in pair] == pytest.approx(
+        [v for pair in zip(mz, inten) for v in pair])
     assert all(isinstance(v, float) for pair in scan for v in pair)
 
 

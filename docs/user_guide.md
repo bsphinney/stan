@@ -57,7 +57,7 @@ Mode C does not use `instruments.yml`. Its cluster dispatcher reads its own `dis
 
 ### Add an instrument to `instruments.yml` (Modes A and B)
 
-Each watch folder needs one block. The complete block, with every key the watcher needs, is in your mode guide: [Mode B, section 8.2](INSTALL_MODE_B_LINUX.md#82-instrumentsyml), or [README, Mode A step 5](../README.md#mode-a--instrument-pc-windows). To start a block from the command line:
+Each watch folder needs one block. The complete block, with every key the watcher needs, is in your mode guide: [Mode B, section 8.2](INSTALL_MODE_B_LINUX.md#82-instrumentsyml), or [Mode A guide step 5](INSTALL_MODE_A_WINDOWS.md). To start a block from the command line:
 
 ```
 stan add-watch /srv/stan/incoming/timsTOF_HT --vendor bruker --name "timsTOF HT" -y
@@ -119,7 +119,7 @@ In Modes A and B the dashboard is already running once the install is done. To s
 stan dashboard
 ```
 
-It listens on `127.0.0.1:8421`, so only the machine it runs on can reach it (unless Tailscale is logged in on that machine: then it listens on every interface, as [Remote viewing](#remote-viewing--tailscale-and-phone-access) explains). Your mode guide says how to reach it from another machine ([Mode B, section 9.2](INSTALL_MODE_B_LINUX.md#92-stan-dashboardservice); [Mode C, step 5.1](INSTALL_MODE_C_HPC.md#51-dashboard)). The dashboard has no login, and anyone who can reach it can change the configuration, so do not open it to a network you do not trust.
+It listens on `127.0.0.1:8421`, so only the machine it runs on can reach it (unless Tailscale is logged in on that machine: then it also listens on the Tailscale address, as [Remote viewing](#remote-viewing--tailscale-and-phone-access) explains). Your mode guide says how to reach it from another machine ([Mode B, section 9.2](INSTALL_MODE_B_LINUX.md#92-stan-dashboardservice); [Mode C, step 5.1](INSTALL_MODE_C_HPC.md#51-dashboard)). The dashboard has no login, and anyone who can reach it can change the configuration, so do not open it to a network you do not trust.
 
 Then open `http://localhost:8421` in Chrome, Edge, or Firefox. You'll see nine tabs across the top:
 
@@ -538,7 +538,7 @@ The mode decides where the searches run. Choose it with [`INSTALL_FOR_AGENTS.md`
 |---|---|---|---|---|
 | **C: SLURM cluster** (recommended) | Compute nodes of the lab's cluster | Only a file-copy task | A SLURM account, shared storage that the instruments (or a copy task) can reach, and someone to keep a cron job running | [`INSTALL_MODE_C_HPC.md`](INSTALL_MODE_C_HPC.md) |
 | **B: separate Linux box** (native Linux, or WSL2 on a Windows workstation) | One x86_64 Linux machine that is not an acquisition PC | Only a file-copy task | A spare Linux machine, or a Windows workstation that can run WSL2 | [`INSTALL_MODE_B_LINUX.md`](INSTALL_MODE_B_LINUX.md), plus [`INSTALL_MODE_B_WSL.md`](INSTALL_MODE_B_WSL.md) for WSL2 |
-| **A: instrument PC** (Windows), not recommended | The acquisition PC itself | All of STAN | Only the instrument PC | [README, Mode A](../README.md#mode-a--instrument-pc-windows) |
+| **A: instrument PC** (Windows), not recommended | The acquisition PC itself | All of STAN | Only the instrument PC | [Mode A guide](INSTALL_MODE_A_WINDOWS.md) |
 
 UC Davis, where STAN is developed, runs Mode C, and its instrument PCs only acquire.
 
@@ -570,7 +570,7 @@ The watcher, the searches, the database and the dashboard all run on the acquisi
 
 If you use it anyway, set `startup_catchup_days: 0` so the first start does not search 30 days of old files while the instrument acquires, do not install 4DFF, and never run `update-stan.bat` on a PC that acquires.
 
-Install guide: [README, Mode A](../README.md#mode-a--instrument-pc-windows), with reference details in [`docs/INSTALL_REGRESSION_CHECKLIST.md`](INSTALL_REGRESSION_CHECKLIST.md).
+Install guide: [Mode A guide](INSTALL_MODE_A_WINDOWS.md), with reference details in [`docs/INSTALL_REGRESSION_CHECKLIST.md`](INSTALL_REGRESSION_CHECKLIST.md).
 
 ---
 
@@ -609,13 +609,13 @@ tailscale status
 You'll see one row per device on your tailnet. The first row is always the local machine. Example output:
 
 ```
-100.110.160.42  cbs-gc1414-mini     you@example.com  macOS  -
-100.84.21.56    iphone182           you@example.com  iOS    idle
-100.118.39.56   tims-10878          you@example.com  Windows offline
+100.64.1.23  stan-box     you@example.com  macOS  -
+100.64.1.24    iphone182           you@example.com  iOS    idle
+100.64.1.25    timstof-pc          you@example.com  Windows offline
 ```
 
-The **first column** is the Tailscale IP (e.g. `100.110.160.42`).
-The **second column** is the device's hostname (e.g. `cbs-gc1414-mini`) — this is the start of your MagicDNS URL.
+The **first column** is the Tailscale IP (e.g. `100.64.1.23`).
+The **second column** is the device's hostname (e.g. `stan-box`) — this is the start of your MagicDNS URL.
 
 **Step 2.** Get the full MagicDNS hostname (which adds a `.tailXXXXX.ts.net` suffix unique to your tailnet). Easiest way:
 
@@ -626,16 +626,16 @@ tailscale status --json | grep DNSName
 Look for the entry matching your machine. Example output:
 
 ```
-"DNSName": "cbs-gc1414-mini.tail1c95dd.ts.net.",
+"DNSName": "stan-box.tail-xxxx-xx.ts.net.",
 ```
 
 Strip the trailing dot — your **MagicDNS URL** is:
 
 ```
-http://cbs-gc1414-mini.tail1c95dd.ts.net:8421
+http://stan-box.tail-xxxx-xx.ts.net:8421
 ```
 
-(The `:8421` is the STAN dashboard port. The short form `http://cbs-gc1414-mini:8421` also works as long as both devices are on the same tailnet, but the full MagicDNS form is universally reliable.)
+(The `:8421` is the STAN dashboard port. The short form `http://stan-box:8421` also works as long as both devices are on the same tailnet, but the full MagicDNS form is universally reliable.)
 
 **Step 3.** Easiest of all — `stan dashboard` prints the URL on startup when Tailscale is detected (see the next section). Just look at the dashboard's launch banner.
 
@@ -643,22 +643,22 @@ http://cbs-gc1414-mini.tail1c95dd.ts.net:8421
 
 `stan dashboard` auto-detects Tailscale at startup. If Tailscale is running and logged in, the dashboard:
 
-- Binds to `0.0.0.0` instead of `127.0.0.1` so Tailscale traffic can reach it
+- Listens on the machine's Tailscale address as well as `127.0.0.1`, and on no other network
 - Adds your Tailscale IP and MagicDNS hostname to the CORS allowlist so godmode action POSTs work without manual config
 - Prints the Tailscale URLs at startup:
 
 ```
 STAN v1.0.0 — dashboard (Tailscale detected)
-  Bound to:    0.0.0.0:8421
+  Bound to:    127.0.0.1:8421, 100.64.1.23:8421
   Local:       http://localhost:8421
-  Tailscale:   http://lumosrox:8421
-  Tailscale:   http://lumosrox.tail-xxxx-xx.ts.net:8421
+  Tailscale:   http://stan-box:8421
+  Tailscale:   http://stan-box.tail-xxxx-xx.ts.net:8421
   Tailscale:   http://100.64.1.23:8421
 ```
 
-On your phone or remote computer, open the MagicDNS URL (e.g. `http://lumosrox.tail-xxxx-xx.ts.net:8421`) in a browser. **Bookmark the MagicDNS hostname** — it's stable even if the Tailscale IP changes.
+On your phone or remote computer, open the MagicDNS URL (e.g. `http://stan-box.tail-xxxx-xx.ts.net:8421`) in a browser. **Bookmark the MagicDNS hostname** — it's stable even if the Tailscale IP changes.
 
-`0.0.0.0` means every network the machine is on, not only your tailnet. The dashboard has no login, and anyone who can reach it can rewrite `instruments.yml`, which names the programs the watcher runs, so treat access to it like shell access. On a machine that is also on an untrusted network, bind to the Tailscale address alone with `stan dashboard --host <tailscale IP>`, or keep it behind the lab's firewall. Only a literal `127.0.0.1` (the default) is widened: the Mode B service passes `--host localhost`, which stays on loopback until you change it ([Mode B, section 9.2](INSTALL_MODE_B_LINUX.md#92-stan-dashboardservice)).
+The dashboard has no login, and anyone who can reach it can rewrite `instruments.yml`, which names the programs the watcher runs, so treat access to it like shell access: share your tailnet only with people you trust with that. To listen on one address only, pass it: `stan dashboard --host 127.0.0.1` stays on this machine. `--host 0.0.0.0` opens it to every network the machine is on; use that only behind a firewall. (Before v1.2.25, STAN did this by itself whenever Tailscale was running.)
 
 ### macOS firewall gotcha
 
@@ -677,7 +677,7 @@ STAN's dashboard is a **Progressive Web App (PWA)** — you can pin it to your p
 
 **Prerequisites:**
 - Tailscale set up on the phone and on the dashboard host (see the section above)
-- The dashboard reachable from your phone at the Tailscale URL (e.g. `http://lumosrox.tail-xxxx-xx.ts.net:8421`)
+- The dashboard reachable from your phone at the Tailscale URL (e.g. `http://stan-box.tail-xxxx-xx.ts.net:8421`)
 
 **iPhone / iPad (iOS 14+):**
 1. Open the dashboard URL in **Safari** (not Chrome — iOS only allows Safari to install PWAs)
@@ -944,7 +944,7 @@ Check `instruments.yml` for a `watch_dir` typo, and confirm the block has `enabl
 Two delivery problems look the same (Modes A and B):
 
 - The watcher reacts only to newly created files, so a file that was copied under a temporary name and then renamed into place is never seen. Copy files in place under their final names.
-- A Bruker `.d` that is already complete when it appears (a fast copy or a move) can wait forever on the live watcher. Restart the watcher: its start-up catch-up scan picks the file up.
+- A Bruker `.d` whose copy is incomplete is not searched: the watcher checks that `analysis.tdf_bin` holds every spectrum the index lists. Copy it again. (Before v1.2.25, a `.d` that was already complete when the watcher first measured it was also ignored until a restart.)
 
 `stan watch-status --days 1` shows which of these you have. In Mode C the opposite rule applies; see [Three deployment modes](#mode-c--slurm-cluster).
 

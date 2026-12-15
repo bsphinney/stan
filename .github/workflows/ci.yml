@@ -1,17 +1,30 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    # Weekly: a dependency release can break new installs with no commit here.
+    - cron: '0 15 * * 1'
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.12']
+        # "dev" is a plain install; "dev,peg" is what Bruker labs install.
+        extras: ['dev', 'dev,peg']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python }}
       # psycopg2 is deliberately not a package dependency (SQLite-only installs
       # stay turnkey), but the PG tests import it. Without it pytest aborts at
-      # collection and CI runs nothing -- which it did from 2026-09-05 to 09-24.
-      - run: pip install -e ".[dev]" "psycopg2-binary>=2.9"
+      # collection and CI runs nothing -- which it did from 2026-09-05 to 09-24,
+      # and again (pandas) from 2026-09-29 to 12-15.
+      - run: pip install -e ".[${{ matrix.extras }}]" "psycopg2-binary>=2.9"
+      - run: python -c "import pyarrow, polars"
       - run: ruff check stan/
       - run: pytest tests/ -v -k "not integration"

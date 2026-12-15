@@ -356,10 +356,10 @@ finished.
 2. **Copy only finished acquisitions.** If a partial `.raw` stops growing for
    `stable_secs` seconds, the watcher searches it. The copier must wait until
    the source has stopped changing.
-3. **Stream, do not drop.** A Bruker `.d` that is already complete when the
-   watcher first measures it never fires, because the watcher waits to see it
-   grow. A paced `robocopy` stream is fine. A `.d` moved in whole is picked up
-   only by the startup catch-up scan.
+3. **Copy, do not move.** A `.d` that is copied in is searched once it is
+   complete, even if it arrives while another search is running (since
+   v1.2.25; earlier versions ignored it). A `.d` moved in from the same
+   filesystem is a rename, so rule 1 applies.
 4. **Never delete or move a run out of the watch directory after STAN has seen
    it.** STAN stores each run's path and reads the raw file again later, for
    example for PEG backfills.
@@ -878,9 +878,8 @@ WantedBy=multi-user.target
   Mode B box has neither, so the task never runs.
   `STAN_PG_REFRESH_SECONDS=0` keeps it off even if a `PGPASSWORD` for some
   other tool reaches the service's environment.
-- `--host localhost` keeps the dashboard on loopback. It is not the same as
-  `--host 127.0.0.1`: if Tailscale is logged in on the box, STAN rewrites a
-  literal `127.0.0.1` to `0.0.0.0`.
+- `--host localhost` keeps the dashboard on loopback. Without `--host`, STAN
+  also listens on the box's Tailscale address if Tailscale is logged in.
 
 **ASK** how the dashboard should be reached. It has **no login**. Anyone who
 can reach the port can rewrite `instruments.yml` through it, and that file names

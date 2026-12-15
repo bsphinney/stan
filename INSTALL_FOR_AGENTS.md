@@ -60,7 +60,7 @@ The mode decides where the searches run. In order of recommendation:
 |---|---|---|---|
 | **C: SLURM cluster** | Compute nodes of the lab's cluster | Only a file-copy task | [`docs/INSTALL_MODE_C_HPC.md`](docs/INSTALL_MODE_C_HPC.md) |
 | **B: separate Linux box** (native Linux, or WSL2 on a Windows workstation) | One Linux machine that is not an acquisition PC | Only a file-copy task | [`docs/INSTALL_MODE_B_LINUX.md`](docs/INSTALL_MODE_B_LINUX.md), plus [`docs/INSTALL_MODE_B_WSL.md`](docs/INSTALL_MODE_B_WSL.md) for WSL2 |
-| **A: instrument PC** (Windows), not recommended | The acquisition PC itself | All of STAN | [README, Mode A](README.md#mode-a--instrument-pc-windows) |
+| **A: instrument PC** (Windows), not recommended | The acquisition PC itself | All of STAN | [Mode A guide](docs/INSTALL_MODE_A_WINDOWS.md) |
 
 Mode A is last for a reason. At UC Davis, running searches on the acquisition PC froze a
 timsTOF mid-run, and a stalled acquisition can cost the run or the sample. STAN holds
@@ -167,9 +167,7 @@ Do not set it up for a new lab.
    `3`, None, and it takes that default when there is no terminal.
 10. **Never use the UC Davis mirror and Hive commands.** These are `stan sync`,
     `sync-raw-now`, `sync-raw-backlog`, `backfill-from-dir`, `hive-upload`,
-    `send-command`, `fleet-status`, `backup-now`, `ht-manifest` and `ht-watch`. The
-    `-resolve-dashboard-backend` entry in `stan --help` is an internal helper, not a
-    command.
+    `send-command`, `fleet-status`, `backup-now`, `ht-manifest` and `ht-watch`.
 11. **Never write config keys the code ignores:** `diann_binary`, `sage_binary` and
     `raw_handling`. The watcher reads the per-instrument keys `diann_path`, `sage_path`
     and `trfp_path`.
@@ -183,7 +181,7 @@ Do not set it up for a new lab.
 | Component | Use | Why |
 |---|---|---|
 | Python | 3.10, 3.11 or 3.12 | The `peg` and `full` extras pin `numpy<2`, whose last release has wheels only up to Python 3.12. |
-| STAN | The `main` branch: `stan-proteomics[<extra>] @ https://github.com/bsphinney/stan/archive/refs/heads/main.zip` (Mode C installs from a git clone) | There are no release tags after v1.0.0. To pin a version, install `archive/<commit-sha>.zip`, and record the SHA. |
+| STAN | The `main` branch: `stan-proteomics[<extra>] @ https://github.com/bsphinney/stan/archive/refs/heads/main.zip` (Mode C installs from a git clone) | `main` is the supported version; release tags are occasional. To pin a version, install `archive/<commit-sha>.zip`, and record the SHA. |
 | DIA-NN | **2.3.0**. Upstream publishes it only as a "Preview" build: `DIA-NN-2.3.0-Academia-Preview.msi` for Windows and `DIA-NN-2.3.0-Academia-Linux-Preview.zip` for Linux, both in release `2.0` of `vdemichev/DiaNN`. | The community benchmark accepts only DIA-NN 2.3.x (`PINNED_TOOL_VERSIONS` in `stan/search/community_params.py`), and marks runs made with any 2.3.x (2.3.0, 2.3.1 or 2.3.2) as having used the verified assets (`is_asset_hash_eligible_diann`). The mode guides install 2.3.0, the exact pin. The 2.3.2 that the Windows one-click installer puts in is equally good for the benchmark. |
 | Sage | **v0.14.7** | Pinned in `PINNED_TOOL_VERSIONS`. The v0.14.7 binaries print `sage 0.14.6` for `--version`; that is expected. |
 | ThermoRawFileParser | Downloaded by STAN on first use (1.4.5 on Windows; the .NET 8 build on Linux) | Detects DIA vs DDA for every `.raw`, and converts `.raw` to mzML for Sage. On Linux it needs .NET 8. |
@@ -193,7 +191,7 @@ Python extras:
 
 | Extra | Use for | Adds |
 |---|---|---|
-| `peg` | Bruker | alphatims<1.0.9, numpy<2 and pandas<3, for Bruker PEG and DIA window drift |
+| `peg` | Bruker | alphatims<1.0.9, numpy<2, pandas<3 and pyarrow<26, for Bruker PEG and DIA window drift |
 | `thermo` | Thermo on Windows | `fisher_py`, for Thermo PEG and a faster TIC |
 | `full` | Both vendors on Windows | Both of the above |
 
@@ -296,7 +294,7 @@ workstation, WSL2 is one way to get the Linux box: read the Linux guide first, t
 
 ### Mode A: instrument PC (Windows, not recommended)
 
-Guide: [README, Mode A](README.md#mode-a--instrument-pc-windows), with reference details in
+Guide: [Mode A guide](docs/INSTALL_MODE_A_WINDOWS.md), with reference details in
 [`docs/INSTALL_REGRESSION_CHECKLIST.md`](docs/INSTALL_REGRESSION_CHECKLIST.md).
 
 - **Get consent first.** Only after the human has accepted the risk.

@@ -11,6 +11,50 @@ deferred items: [`docs/V1_PRERELEASE_CHECKLIST.md`](docs/V1_PRERELEASE_CHECKLIST
 
 ---
 
+## [1.2.25] — 2026-12-15
+
+Fixes found by installing STAN from scratch, as a new lab would, before
+announcing it.
+
+### Fixed
+- **A Bruker run copied in during another run's search was never searched.**
+  The watcher waited to see a `.d` grow, and its check loop stops while a
+  search runs, so a run copied in meanwhile was already complete when first
+  measured. It was ignored until STAN restarted. This affects Modes A and B,
+  not Mode C. The watcher now proves such a `.d` complete from its own frame
+  index, and it also waits while the data file's modification time is still
+  moving, so a preallocated copy is not searched early.
+- **The dashboard no longer opens to every network when Tailscale is running.**
+  It listened on `0.0.0.0`, and it has no login. It now listens on `127.0.0.1`
+  and the Tailscale address only. `--host` is now always used exactly as given;
+  pass `--host 0.0.0.0` for the old behaviour, behind a firewall.
+- **`flinders_copy.ps1` no longer copies SQLite `-wal`, `-shm` and `-journal`
+  files**, and it keeps folder timestamps. A stale `analysis.tdf-wal` can
+  destroy a run's frame index the next time something opens it read-write.
+- **The `peg` and `full` extras pin `pyarrow<26`.** pyarrow 26 does not import
+  with the `numpy<2` those extras need.
+- `stan doctor` and `stan test` no longer say "Synced to Hive mirror" where
+  there is no mirror, and `doctor` lists only STAN's own processes.
+- `stan --help` no longer lists an internal helper as a command.
+
+### Changed
+- **Installing with an AI agent is now the default in the README**, with the
+  prompt to paste. The Windows instrument-PC steps moved to
+  `docs/INSTALL_MODE_A_WINDOWS.md`.
+- CI runs on Python 3.10 and 3.12, with and without the Bruker extra, and
+  weekly. It had stopped at test collection since 2026-09-29, so no test ran.
+
+## [1.2.23] and [1.2.24] — 2026-10-26
+
+UC Davis timsTOF only.
+
+### Added
+- Slack page within about a minute when the HyStar queue stops (1.2.23), and a
+  read-only security-software check to run before installing that watcher
+  (1.2.24). See `docs/user_guide.md`.
+
+---
+
 ## [1.2.22] — 2026-10-21
 
 Closes the known gap left in 1.2.21. Hive only: nothing changes on the

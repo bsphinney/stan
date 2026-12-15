@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> **Installing STAN for a lab other than UC Davis?** Stop here and follow
+> [`INSTALL_FOR_AGENTS.md`](INSTALL_FOR_AGENTS.md) instead. Everything below describes the
+> maintainer's own facility: its hosts, paths, accounts and database do not exist at your site.
+
 > **Project**: STAN — Standardized proteomic Throughput ANalyzer  
 > **Author**: Brett Stanley Phinney, UC Davis Proteomics Core  
 > **GitHub**: https://github.com/bsphinney/stan  

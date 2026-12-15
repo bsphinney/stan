@@ -14,7 +14,7 @@
 **Author**: Brett Stanley Phinney, UC Davis Proteomics Core  
 **License**: STAN Academic License (free for academic/non-profit use; see [LICENSE](LICENSE))
 
-> 📖 **Installing STAN?** Start with [**`INSTALL_FOR_AGENTS.md`**](INSTALL_FOR_AGENTS.md). It is written for an AI coding agent, and a person can follow it too. For daily use, the dashboard tour and troubleshooting, see the [**User Guide**](docs/user_guide.md).
+> 📖 **Installing STAN?** [Give it to an AI coding agent](#quick-install--pick-your-mode): copy one prompt, and it adapts the install to your lab. For daily use, the dashboard tour and troubleshooting, see the [**User Guide**](docs/user_guide.md).
 
 STAN watches the place where your instruments' finished raw files land, runs a standardized DIA-NN or Sage search on every HeLa QC injection, and scores the result against your instrument's historical cohort. It can also gate each run against pass/fail thresholds you write (none ship, so every run passes until you do). A web dashboard tracks everything. Community benchmark submission is opt-in.
 
@@ -22,7 +22,7 @@ STAN watches the place where your instruments' finished raw files land, runs a s
 
 ## What it is
 
-Proteomics core facilities need continuous, automated QC. The existing options are either vendor-locked (Bruker ProteoScape), expensive, or require bespoke scripting. STAN is an open-source alternative that runs on the lab's SLURM cluster or on a separate Linux box (running it on the instrument workstation itself is possible but not recommended; see the modes below). It reads Bruker `.d` directories and Thermo `.raw` files natively, and calls DIA-NN or Sage as subprocesses — no proprietary middleware.
+Proteomics core facilities need continuous, automated QC. The existing options are either vendor-locked (Bruker ProteoScape), expensive, or require bespoke scripting. STAN is a source-available alternative (free for academic and non-profit use) that runs on the lab's SLURM cluster or on a separate Linux box (running it on the instrument workstation itself is possible but not recommended; see the modes below). It reads Bruker `.d` directories and Thermo `.raw` files natively, and calls DIA-NN or Sage as subprocesses — no proprietary middleware.
 
 The approach is watcher-based: a daemon monitors your acquisition directory, waits for each file to finish writing (vendor-specific stability detection), identifies DIA vs. DDA acquisition mode from the raw file itself, dispatches the appropriate search engine, extracts a fixed set of QC metrics, and gates the result against configurable thresholds. Everything lands in a local SQLite database and is visible on a single-page dashboard. On a SLURM cluster (Mode C), a login-node cron job does the watching instead and submits one SLURM job per raw file.
 
@@ -32,301 +32,36 @@ The community benchmark uses a frozen FASTA + spectral library so that precursor
 
 ## Quick install — pick your mode
 
-> **Installing with an AI coding agent** (Claude Code, Cursor, Codex, Aider, or similar)?
-> Point it at [`INSTALL_FOR_AGENTS.md`](INSTALL_FOR_AGENTS.md). That file:
->
-> - helps the agent and you choose a mode;
-> - lists the rules and version pins every install needs;
-> - defines how to check that the install works;
-> - links the step-by-step guide for each mode.
->
-> If you are installing by hand, start there too.
+**Let an AI coding agent install it.** Every lab's instruments, storage, cluster and IT rules
+are different, so there is no one installer that fits. An agent that can run commands
+(Claude Code, Codex, Cursor, Aider or similar) can look at your setup, ask you what it
+can't see, and adapt. Start it on the machine that will run STAN, and paste this:
+
+```text
+Install STAN, the proteomics QC tool at https://github.com/bsphinney/stan, for our lab.
+First read https://raw.githubusercontent.com/bsphinney/stan/main/INSTALL_FOR_AGENTS.md
+and follow it. Ask me its Step 1 questions before you install anything. Tell me which
+mode you chose and why. Stop and ask me before any step that needs administrator rights,
+a license acceptance, my email address, or a change on an instrument PC. When you finish,
+give me the report described in its "Report back" section.
+```
+
+[`INSTALL_FOR_AGENTS.md`](INSTALL_FOR_AGENTS.md) holds the rules, version pins and success
+checks that the agent follows, and the agent stops to ask you before anything that needs
+your consent. **Installing by hand?** Follow the same file; it is written so a person can too.
+
+It picks one of three modes with you:
 
 | Mode | Where searches run | Use it when | Install guide |
 |---|---|---|---|
 | **C — SLURM cluster** (recommended) | On the lab's cluster. Instrument PCs only copy raw files. | You have a SLURM account, shared storage the instruments can reach, and someone to keep a cron job running. | [`docs/INSTALL_MODE_C_HPC.md`](docs/INSTALL_MODE_C_HPC.md) |
 | **B — separate Linux box (native or WSL2)** | On one Linux machine that is not an acquisition PC. Instrument PCs only copy raw files. | You have no cluster, but you do have a spare Linux machine, or a Windows workstation that can run WSL2. | [`docs/INSTALL_MODE_B_LINUX.md`](docs/INSTALL_MODE_B_LINUX.md), plus [`docs/INSTALL_MODE_B_WSL.md`](docs/INSTALL_MODE_B_WSL.md) for WSL2 |
-| **A — instrument PC (Windows)** ⚠️ not recommended | On the acquisition PC itself. | The instrument PC is the only machine you have. Read the warning below first. | [Mode A](#mode-a--instrument-pc-windows), below |
+| **A — instrument PC (Windows)** ⚠️ not recommended | On the acquisition PC itself. | The instrument PC is the only machine you have. Read its warning first. | [`docs/INSTALL_MODE_A_WINDOWS.md`](docs/INSTALL_MODE_A_WINDOWS.md) |
 
 ### Mode A — instrument PC (Windows)
 
-> [!WARNING]
-> **Not recommended.** Running searches on the acquisition PC has frozen
-> UC Davis's timsTOF mid-run, and a stalled acquisition can cost you the run
-> or the sample. STAN holds each DIA-NN and Sage search to
-> `max(2, cores/2)` threads. The optional Bruker 4DFF feature finder, the
-> per-run PEG/drift scan and the backfill commands are not capped, and each
-> watch folder can run its own search at the same time. If you have a separate Linux box
-> (**Mode B**) or a SLURM cluster (**Mode C**), use that instead. UC Davis
-> runs Mode C, and its instrument PCs only acquire.
-
-These steps are written for an AI agent working in Windows PowerShell 5.1
-on the instrument PC. Run them as the instrument's normal Windows user, not
-as Administrator, because STAN installs into that user's profile. Do the
-steps in order, and run each **Check** before you move on. The reference
-behind every step (config keys, sharing, load, network, troubleshooting) is
-[`docs/INSTALL_REGRESSION_CHECKLIST.md`](docs/INSTALL_REGRESSION_CHECKLIST.md).
-
-**Ask the human first.** Do not guess these answers:
-
-| Ask | Why it matters |
-|---|---|
-| Which instruments (Bruker `.d` or Thermo `.raw`), and which folder does each one write to? | You need one `instruments.yml` block per folder. |
-| Will this PC acquire while STAN runs? | If yes, follow the [load controls](docs/INSTALL_REGRESSION_CHECKLIST.md#6-load-on-an-acquiring-pc). |
-| Do you accept the DIA-NN license? It is free for academic and non-profit use; commercial use needs a paid license. | DIA-NN runs every DIA search. |
-| Should STAN share with the community benchmark or the PEG board, and may it send error reports? | Each option sends data off-site. Error reports are off unless `community.yml` sets `error_telemetry: true`. See [sharing](docs/INSTALL_REGRESSION_CHECKLIST.md#7-sharing-data-off-site). |
-
-**0. Prepare the PowerShell session.** Run this in every new window. It
-turns on TLS 1.2 so GitHub downloads work, and turns off the progress bar,
-which makes large downloads very slow on PowerShell 5.1.
-
-```powershell
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$ProgressPreference = 'SilentlyContinue'
-$S = "$env:USERPROFILE\STAN"    # holds config, database, logs, venv and tools
-```
-
-**1. Install Python 3.12.** Python 3.10, 3.11 and 3.12 all work. Do not use
-3.13 or newer: the Bruker PEG extra needs `numpy<2`, which has no wheels for
-3.13+. If `py -3.12 --version` already works, run
-`$Py = py -3.12 -c "import sys; print(sys.executable)"` and skip the download.
-
-```powershell
-Invoke-WebRequest https://www.python.org/ftp/python/3.12.4/python-3.12.4-amd64.exe -OutFile "$env:TEMP\python-3.12.4-amd64.exe" -UseBasicParsing
-Start-Process "$env:TEMP\python-3.12.4-amd64.exe" -ArgumentList '/passive', 'InstallAllUsers=0', 'PrependPath=0', 'Include_test=0' -Wait
-$Py = "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"
-```
-
-**Check:** `& $Py --version` prints `Python 3.12.x`.
-
-**2. Install STAN into its own venv** with the extra that matches your
-vendor:
-
-| Extra | Use for | Adds |
-|---|---|---|
-| `peg` | Bruker | PEG and DIA-window drift (`alphatims<1.0.9`, `numpy<2`, `pandas<3`) |
-| `thermo` | Thermo | PEG and a fast TIC (`fisher_py`, which needs .NET through pythonnet) |
-| `full` | Both vendors | Both of the above |
-
-```powershell
-& $Py -m venv "$S\venv"
-& "$S\venv\Scripts\python.exe" -m pip install --upgrade pip
-& "$S\venv\Scripts\python.exe" -m pip install "stan-proteomics[peg] @ https://github.com/bsphinney/stan/archive/refs/heads/main.zip"
-$Stan = "$S\venv\Scripts\stan.exe"
-$p = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (($p -split ';') -notcontains "$S\venv\Scripts") { [Environment]::SetEnvironmentVariable('Path', "$p;$S\venv\Scripts", 'User') }
-```
-
-This installs the current `main` branch. For pinning, see
-[updating](docs/INSTALL_REGRESSION_CHECKLIST.md#11-updating-pinning-uninstalling).
-The last two lines put `stan` on the user `PATH` for new windows.
-
-**Check:** `& $Stan version` prints `STAN v<version>`, and the version matches
-`version` in [`pyproject.toml`](pyproject.toml) on `main`. `& $Stan doctor`
-should list alphatims 1.0.8, numpy 1.26.x and pandas 2.x (`peg`), or
-fisher_py (`thermo`). There is no `stan --version`.
-
-**3. Install the search engines at the pinned versions.** The community
-benchmark accepts only DIA-NN 2.3.x, and runs made with any 2.3.x (2.3.0,
-2.3.1 or 2.3.2) are asset-verified. The lines below install 2.3.0, the exact
-pin; upstream labels its 2.3.0 Windows build "Preview". The 2.3.2 that the
-one-click installer puts in is equally good for the benchmark: if it is
-already here, you can skip the first two lines (the DIA-NN download and
-install) and use its `DiaNN.exe` below. Sage is pinned at 0.14.7.
-
-Install DIA-NN only after the human has accepted its license. The MSI may
-show a UAC prompt, which a human must approve.
-
-```powershell
-Invoke-WebRequest https://github.com/vdemichev/DiaNN/releases/download/2.0/DIA-NN-2.3.0-Academia-Preview.msi -OutFile "$env:TEMP\DIA-NN-2.3.0.msi" -UseBasicParsing
-Start-Process msiexec.exe -ArgumentList '/i', "`"$env:TEMP\DIA-NN-2.3.0.msi`"", '/passive', '/norestart' -Wait
-Get-ChildItem 'C:\DIA-NN', 'C:\Program Files\DIA-NN' -Recurse -Filter DiaNN.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
-
-Invoke-WebRequest https://github.com/lazear/sage/releases/download/v0.14.7/sage-v0.14.7-x86_64-pc-windows-msvc.zip -OutFile "$env:TEMP\sage-v0.14.7.zip" -UseBasicParsing
-Expand-Archive "$env:TEMP\sage-v0.14.7.zip" -DestinationPath "$S\tools\sage" -Force
-```
-
-Put that DIA-NN 2.3.x folder first on the user `PATH`, ahead of any other DIA-NN
-(the one-click installer, if it ran, put its own DIA-NN first). For DDA runs, community
-submission reads the version of the first `diann` on `PATH`, not
-`diann_path`.
-
-```powershell
-$Diann = '<the DiaNN.exe path printed above>'
-$d = Split-Path $Diann
-$p = [Environment]::GetEnvironmentVariable('Path', 'User')
-$rest = @(($p -split ';') | Where-Object { $_ -and ($_ -ne $d) })
-[Environment]::SetEnvironmentVariable('Path', ((@($d) + $rest) -join ';'), 'User')
-```
-
-**Check:**
-
-- `& $Diann` (no arguments) prints a header containing `DIA-NN 2.3.0`
-  (`DIA-NN 2.3.2` if you kept the one-click installer's).
-- In a new PowerShell window, the first line of `where.exe diann` is that
-  same `DiaNN.exe`.
-- `& "$S\tools\sage\sage-v0.14.7-x86_64-pc-windows-msvc\sage.exe" --version`
-  prints `sage 0.14.6`. The v0.14.7 release binary still carries the old
-  version string.
-- **Thermo only.** ThermoRawFileParser 1.4.5 downloads itself on the first
-  `.raw`, and STAN uses it to tell DIA from DDA on every `.raw`. Fetch it now
-  so that a download failure shows up here:
-  `& "$S\venv\Scripts\python.exe" -c "from stan.tools.trfp import ensure_installed; print(ensure_installed())"`
-  prints a path that ends in `ThermoRawFileParser.exe`.
-
-**4. Download the spectral library and FASTA.** Nothing downloads a library
-for the watcher, so without these files every DIA search fails. Put them
-where `stan baseline` also looks:
-
-```powershell
-New-Item -ItemType Directory -Force "$S\community_assets" | Out-Null
-foreach ($f in 'human_hela_202604.fasta', 'hela_timstof_202604.parquet') {   # Thermo: hela_orbitrap_202604.parquet
-    Invoke-WebRequest "https://github.com/bsphinney/stan/releases/download/v0.1.0-assets/$f" -OutFile "$S\community_assets\$f" -UseBasicParsing
-}
-Get-FileHash "$S\community_assets\*" -Algorithm MD5
-```
-
-**Check:** the MD5 of each file matches. `Get-FileHash` prints them in upper
-case.
-
-| File | MD5 |
-|---|---|
-| FASTA | `8de1d9bd0a052b175f88f66f82500d92` |
-| timsTOF library | `ad72bfb2730644c69147ba8f34bfe982` |
-| Orbitrap library | `ac84e40f5b2f23e1286f28a7baeccec2` |
-
-**5. Write the config.** On Windows the live config is
-`%USERPROFILE%\STAN\instruments.yml`. Write one block per watch folder.
-Save the file as ASCII or as UTF-8 without a BOM: Python on Windows reads it
-with the system code page, so a BOM or UTF-16 file (the PowerShell 5.1
-`Out-File` default) will not parse. From PowerShell, use
-`Set-Content -Encoding ASCII`. Put single quotes around Windows paths.
-Do not run the `stan setup` wizard for the human: it asks about community
-sharing, email and error reports, which are theirs to answer. `stan init` is
-not needed. It only creates config files that are missing, and asks one
-fleet-sync question whose default, `3` (None), is right for every lab
-outside UC Davis.
-
-```yaml
-instruments:
-- name: timsTOF HT             # stable label; runs are stored under it
-  vendor: bruker               # bruker | thermo
-  watch_dir: 'D:\Data'         # watched recursively
-  extensions: ['.d']           # ['.raw'] for Thermo
-  stable_secs: 60              # 30 for Thermo
-  enabled: true                # without this the watcher skips the block
-  qc_only: true                # search only names that match the HeLa/QC pattern
-  output_dir: 'C:\Users\<user>\STAN\qc_output\timsTOF_HT'   # one folder per instrument
-  lib_path: 'C:\Users\<user>\STAN\community_assets\hela_timstof_202604.parquet'
-  fasta_path: 'C:\Users\<user>\STAN\community_assets\human_hela_202604.fasta'
-  diann_path: '<the DiaNN.exe path step 3 printed>'
-  sage_path: 'C:\Users\<user>\STAN\tools\sage\sage-v0.14.7-x86_64-pc-windows-msvc\sage.exe'
-  startup_catchup_days: 0      # default 30: the first start searches 30 days of old QC files
-  hela_amount_ng: 50           # your usual amount; a file name that states one (50ng, 1ug) wins
-  # lc_flow: nano              # non-Evosep LC only: nano | capillary | micro (stan add-watch --lc-flow)
-```
-
-`stan add-watch <dir> --vendor bruker --name "<label>" -y` writes the keys
-from `name` to `output_dir`, plus `lc_flow` with `--lc-flow nano|capillary|micro`
-(its `output_dir` is
-`%USERPROFILE%\STAN\qc_output\<label>`, with spaces turned into `_`). Add
-every key from `lib_path` down by hand. If the one-click installer ran, its
-`%USERPROFILE%\.stan\instruments.yml` is the only one; the first `add-watch`
-copies it into `$S\instruments.yml` and writes there from then on.
-Error reports are off unless `community.yml` sets `error_telemetry: true`.
-Only if the human agreed to them, also create `$S\community.yml` containing
-that line. Every key is
-explained in [instruments.yml keys](docs/INSTALL_REGRESSION_CHECKLIST.md#3-instrumentsyml-keys).
-
-**Check:** `& $Stan list-watch` shows each folder with a tick under
-*Exists* and *Enabled*, and its extension under *Extensions*. Then run:
-
-```powershell
-& "$S\venv\Scripts\python.exe" -c "from stan.config import load_instruments; [print(i.get('name'), i.get('enabled'), i.get('vendor'), i.get('extensions'), i.get('output_dir')) for i in load_instruments()[1]]"
-```
-
-It prints `True`, a vendor, an extension list and an output folder for
-every block.
-
-**6. Start STAN.** `stan.bat` is the supervisor. It starts the dashboard,
-runs `stan watch`, and restarts the watcher 5 s after it exits. On every
-launch it also upgrades STAN from `main`: extras you installed stay
-installed, and DIA-NN and Sage are never touched.
-
-```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/bsphinney/stan/main/stan.bat -OutFile "$S\stan.bat" -UseBasicParsing
-Start-Process "$S\stan.bat" -WorkingDirectory $S
-```
-
-**Check:** wait 1–2 minutes for the launch-time upgrade to finish. Then:
-
-- `Invoke-RestMethod http://127.0.0.1:8421/api/version` returns the version.
-- `Get-ChildItem "$S\logs\watch_[0-9]*.log" | Sort-Object LastWriteTime | Select-Object -Last 1 | Select-String 'Active watchers'`
-  shows `Active watchers: N`, where N is your number of blocks. `0` means a
-  block is missing `enabled: true`.
-
-Tell the human to open <http://localhost:8421> in Chrome or Edge, not
-Internet Explorer. To start STAN at logon, put a shortcut to `stan.bat` in
-`shell:startup`.
-
-**7. Confirm the first QC run.** Wait for the next QC injection, or copy a
-recent QC `.raw` into the watch folder. STAN searches only file names that
-match the QC pattern (for example `HeLa` or `QC`; change it with
-`qc_pattern`). On Bruker, wait for a real acquisition. A `.d` that is
-already complete when it appears (a fast copy or a move) can wait forever on
-the live watcher.
-
-**Check:** `& $Stan watch-status --days 1` shows the file as matched and in
-`runs`, and the run appears on the dashboard. `& $Stan test --n 1` lists
-which fields were filled. The DIA-NN log is
-`<output_dir>\<run name>\diann.log`.
-
-**8. Optional steps. Do these only after the human says yes:**
-
-- [community benchmark and PEG-board sharing](docs/INSTALL_REGRESSION_CHECKLIST.md#7-sharing-data-off-site)
-- [QC gating thresholds](docs/INSTALL_REGRESSION_CHECKLIST.md#8-qc-gating-thresholdsyml). None ship, so every run is gated PASS.
-- The Bruker 4DFF ion cloud (`stan install-4dff`). Do not install it on a PC
-  that acquires: see [load](docs/INSTALL_REGRESSION_CHECKLIST.md#6-load-on-an-acquiring-pc).
-
-#### One-click install (for a person at the keyboard)
-
-Save [`stan.bat`](https://raw.githubusercontent.com/bsphinney/stan/main/stan.bat)
-and double-click it. On a PC with no STAN it looks for
-[`install-stan.bat`](https://raw.githubusercontent.com/bsphinney/stan/main/install-stan.bat)
-next to itself and then in `Downloads`, and if neither has it, downloads it
-from GitHub next to itself. The installer then:
-
-1. asks the operator to type `yes` to accept the DIA-NN license;
-2. uses any Python 3.10 or newer it finds (including 3.13), or installs 3.12.4;
-3. pip-installs `main` into `%USERPROFILE%\STAN\venv` with **no extras**;
-4. keeps a DIA-NN 2.3.x already installed (2.3.0 if there is one, else the
-   newest), or else installs DIA-NN 2.3.2, refusing the download unless its
-   sha256 matches a pinned value. The benchmark accepts any 2.3.x and marks
-   2.3.2 rows asset-verified just like 2.3.0 rows. It puts that DIA-NN's
-   folder first on the user `PATH`;
-5. installs Sage v0.14.7 the same way (sha256-checked) into
-   `%USERPROFILE%\STAN\tools\sage\`, unless that exact binary is already on
-   `PATH` or there, and puts it first on the user `PATH`;
-6. offers `stan setup`.
-
-A one-click install is not finished. Afterwards, do steps 2 (add the extra),
-3 (its checks; installing DIA-NN 2.3.0 is optional, because the installer's
-2.3.x is equally good for the benchmark and its Sage is already the pinned
-one), 4 and 5 above. The full list of what the scripts do, and
-their known defects, is in
-[what the Windows scripts do](docs/INSTALL_REGRESSION_CHECKLIST.md#1-what-the-windows-scripts-do).
-Never run `update-stan.bat` on a PC that acquires, or while `stan.bat` is
-running. It kills every `stan.exe`, relaunches the watcher and dashboard, and
-starts a multi-hour backfill chain.
-
-### Mode A — not on Windows
-
-Instrument PCs run Windows, so Mode A is Windows-only. A Linux machine that
-processes raws is [Mode B](docs/INSTALL_MODE_B_LINUX.md). A Mac cannot process
-raws: DIA-NN has no macOS build, and ThermoRawFileParser refuses to run on
-macOS. A Mac can still run `stan dashboard`. To develop STAN, use
-`pip install -e ".[dev,full]"` in a clone, on Python 3.10–3.12. `dev`
-installs only the test tooling (pytest, ruff, mypy), not the runtime extras.
+Not recommended: searches on the acquisition PC have frozen a timsTOF mid-run. If it is
+your only machine, follow [`docs/INSTALL_MODE_A_WINDOWS.md`](docs/INSTALL_MODE_A_WINDOWS.md).
 
 ---
 
@@ -431,7 +166,7 @@ What ships today vs. what's still planned.
 
 | Component | Status | Notes |
 |---|---|---|
-| CLI (57 commands) | Done | Full list in `docs/user_guide.md`. |
+| CLI (65 commands) | Done | Full list in `docs/user_guide.md`. |
 | Watcher daemon | Done | File-stability detection, hot-reloaded config, recursive monitoring, startup catch-up sweep. Each start writes a log to `<config dir>/logs/watch_<ts>.log`. |
 | Acquisition mode detection | Done | Bruker via `analysis.tdf.Frames.MsmsType`; Thermo via ThermoRawFileParser metadata + filename token fallback. |
 | Local DIA-NN execution | Done | Default. Subprocess on the machine that runs `stan watch` (Mode B box, or the instrument PC in Mode A), community-standard params. |
@@ -507,8 +242,6 @@ The shortlist of things actively being worked on or queued. (Bug fixes and shipp
 
 **High priority**
 
-- [ ] **(UC Davis) Investigate QC ingest blackout on timsTOF HT since 2026-04-17.** Watcher matches the QC filter but doesn't write rows into `runs`. Likely a downstream search-dispatch bug. Evidence is on UC Davis's share, `/Volumes/proteomics-grp/STAN/TIMS-10878/failures/`.
-- [ ] **(UC Davis) Decouple community submission from the maintainer's Mac.** Hive is firewalled from outbound internet to the HF Space (`*.hf.space` → HTTP 000), so `stan submit-all --backend pg` can only push from an internet-connected box — currently the maintainer's Mac, a single point of failure. PG Farm itself is reachable from both Hive and the Space. Preferred fix: have the HF Space's nightly consolidation job **pull from PG Farm directly** (the Space has internet; `pgfarm.library.ucdavis.edu` is reachable) instead of being pushed to. Alternative: ask HPCCF to allowlist `*.hf.space` egress on Hive so submit-all runs there (the UC Davis token is already on Hive's shared storage). High priority for 1.1 — the Mac shouldn't be load-bearing.
 - [ ] **`backfill-tic --push` HF error capture.** Push-side relay errors aren't logged. Add a `push_errors` section to the summary log with response codes and bodies.
 - [ ] **Normalize `runs.instrument` + `sample_health.instrument`.** Some hosts split into two cards (`timsTOF HT` + `data_bruker`) because old rows hold the model name from metadata while newer rows use `name:` from `instruments.yml`. One-time migration that maps config name → model derived from the raw file.
 - [ ] **Drift trend lines on the Trends tab.** We already store the per-run scalars and breakdowns. Add sparklines (drift_median_im, drift_coverage) so slow weeks-long drifts are visible. (PEG trends shipped as the PEG tab in v1.2.0.)
@@ -532,7 +265,6 @@ The shortlist of things actively being worked on or queued. (Bug fixes and shipp
 - [ ] **PWA service worker + push.** The installable PWA (manifest + icons + Add to Home Screen) shipped; still needed: a service worker for offline caching and push notifications on FAIL.
 - [ ] **Lumos / Exploris Thermo TIC backfill** via Hive-side `report.parquet` identified-TIC path.
 - [ ] **Thermo `.raw` `fisher_py`-based SPD extraction** from the InstrumentMethod header.
-- [ ] **Generate + upload Astral and timsTOF HeLa speclibs** to the HF Dataset.
 - [ ] **Outlier detection** for community submissions: flag runs where metrics are inconsistent with the declared amount/SPD.
 - [ ] **PyPI release.**
 - [ ] **End-to-end watcher integration test** with real instrument data.

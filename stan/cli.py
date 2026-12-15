@@ -282,7 +282,11 @@ def doctor() -> None:
             out = (r.stdout or "").strip()
             emit(out if out else "  (no stan.exe processes)")
         else:
-            r = _sp.run(["pgrep", "-af", "stan"], capture_output=True, text=True, timeout=10)
+            # macOS pgrep prints the command line with -l -f; its -a means
+            # something else and would print bare PIDs.
+            flags = "-fl" if platform.system() == "Darwin" else "-af"
+            pgrep_cmd = ["pgrep", flags, r"stan(\.cli)? (watch|dashboard)"]
+            r = _sp.run(pgrep_cmd, capture_output=True, text=True, timeout=10)
             out = (r.stdout or "").strip()
             emit(out if out else "  (no stan processes)")
     except Exception as e:
@@ -356,8 +360,8 @@ def doctor() -> None:
         emit(f"[dim]Log: {log_path}[/dim]")
         try:
             from stan.config import sync_to_hive_mirror
-            sync_to_hive_mirror(include_reports=False)
-            emit("[dim]Synced to Hive mirror.[/dim]")
+            if sync_to_hive_mirror(include_reports=False):
+                emit("[dim]Synced to Hive mirror.[/dim]")
         except Exception:
             pass
     except Exception as e:
@@ -2724,6 +2728,38 @@ def watch(
             pass
 
 
+def _dashboard_sockets(hosts: list[str], port: int) -> list:
+    """Bind one listening socket per IPv4 address, all on the same port.
+
+    Args:
+        hosts: Addresses to bind. The first must succeed; a later one that
+            cannot be bound is reported and skipped.
+        port: TCP port.
+
+    Returns:
+        The bound sockets, ready for ``uvicorn.Server.run(sockets=...)``.
+    """
+    import os
+    import socket
+
+    socks = []
+    for i, h in enumerate(hosts):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            # On Windows SO_REUSEADDR would let two dashboards share the port.
+            if os.name != "nt":
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind((h, port))
+        except OSError as e:
+            s.close()
+            if i == 0:
+                raise
+            console.print(f"[yellow]  Could not listen on {h}:{port}: {e}[/yellow]")
+            continue
+        socks.append(s)
+    return socks
+
+
 def _detect_tailscale() -> dict | None:
     """Best-effort probe for a running Tailscale daemon on this host.
 
@@ -2734,8 +2770,8 @@ def _detect_tailscale() -> dict | None:
 
     v0.2.315: added so installing Tailscale on an instrument PC is the
     only manual step — `stan dashboard` reads the local Tailscale
-    state on startup, expands the bind host + Origin allowlist
-    automatically. Pre-fix the operator had to know their tailnet
+    state on startup and also listens on the Tailscale address, with
+    the Origin allowlist extended to match. Pre-fix the operator had to know their tailnet
     suffix, set STAN_DASHBOARD_EXTRA_ORIGINS by hand, and add
     ``--host 0.0.0.0`` to the launch line.
     """
@@ -2767,7 +2803,6 @@ def _detect_tailscale() -> dict | None:
     return {"hostname": hostname, "suffix": suffix, "ip": ip}
 
 
-@app.command()
 def _resolve_dashboard_backend(backend: str) -> None:
     """Set STAN_DB_BACKEND for the dashboard process.
 
@@ -2803,7 +2838,12 @@ def _resolve_dashboard_backend(backend: str) -> None:
 @app.command()
 def dashboard(
     port: int = typer.Option(8421, "--port", "-p", help="Dashboard port"),
-    host: str = typer.Option("127.0.0.1", "--host", help="Dashboard host"),
+    host: str = typer.Option(
+        None, "--host",
+        help="Address to listen on. Default: 127.0.0.1, plus this machine's "
+             "Tailscale address if Tailscale is logged in.",
+        show_default=False,
+    ),
     backend: str = typer.Option(
         "auto", "--backend",
         help="Which store to read: auto | pg | sqlite",
@@ -2822,11 +2862,12 @@ def dashboard(
 
     v0.2.315: if Tailscale is installed and logged in on this host,
     the dashboard auto-configures godmode access:
-      - bind expands from 127.0.0.1 to 0.0.0.0 so Tailscale traffic
-        can reach the listener (Windows firewall still gates inbound)
+      - it listens on the Tailscale address as well as 127.0.0.1.
+        Until v1.2.25 it listened on 0.0.0.0, which also exposed this
+        login-free dashboard to every other network the machine is on
       - Tailscale URLs are added to the Origin allowlist so godmode
         action POSTs from a remote browser don't 403
-    Set --host explicitly to override; existing
+    Set --host explicitly to listen on exactly that address; existing
     STAN_DASHBOARD_EXTRA_ORIGINS env var entries are preserved.
     """
     import os
@@ -2851,28 +2892,32 @@ def dashboard(
                 parts.append(e)
         os.environ["STAN_DASHBOARD_EXTRA_ORIGINS"] = ",".join(parts)
 
-        if host == "127.0.0.1":
-            host = "0.0.0.0"
+        hosts = [host] if host else ["127.0.0.1"] + ([ts["ip"]] if ts["ip"] else [])
 
         console.print(f"[bold]STAN v{__version__}[/bold] — dashboard "
                       f"[cyan](Tailscale detected)[/cyan]")
-        console.print(f"  Bound to:    {host}:{port}")
+        console.print("  Bound to:    " + ", ".join(f"{h}:{port}" for h in hosts))
         console.print(f"  Local:       http://localhost:{port}")
         for u in extra:
             console.print(f"  Tailscale:   {u}")
         console.print()
     else:
+        hosts = [host or "127.0.0.1"]
         console.print(f"[bold]STAN v{__version__}[/bold] — dashboard")
-        console.print(f"  http://{host}:{port}")
-        console.print(f"  API docs: http://{host}:{port}/docs")
+        console.print(f"  http://{hosts[0]}:{port}")
+        console.print(f"  API docs: http://{hosts[0]}:{port}/docs")
         console.print()
 
-    uvicorn.run(
-        "stan.dashboard.server:app",
-        host=host,
-        port=port,
-        log_level="info",
-    )
+    if len(hosts) == 1:
+        uvicorn.run("stan.dashboard.server:app", host=hosts[0], port=port, log_level="info")
+        return
+    try:
+        socks = _dashboard_sockets(hosts, port)
+    except OSError as e:
+        console.print(f"[red]Cannot listen on {hosts[0]}:{port}: {e}[/red]")
+        raise typer.Exit(1)
+    config = uvicorn.Config("stan.dashboard.server:app", port=port, log_level="info")
+    uvicorn.Server(config).run(sockets=socks)
 
 
 @app.command()
@@ -6843,8 +6888,8 @@ def test_latest_runs(
     # Sync log to Hive so the result is remotely visible.
     try:
         from stan.config import sync_to_hive_mirror
-        sync_to_hive_mirror(include_reports=False)
-        console.print('[dim]synced to Hive mirror.[/dim]')
+        if sync_to_hive_mirror(include_reports=False):
+            console.print('[dim]synced to Hive mirror.[/dim]')
     except Exception:
         logger.debug('sync to Hive mirror failed', exc_info=True)
 

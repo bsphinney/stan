@@ -381,9 +381,25 @@ function Copy-Run($Item) {
     # /IPG:20 paces the transfer so it yields bandwidth back to the
     # instrument; /Z survives the share dropping mid-copy; /FFT matches
     # the timestamp granularity the existing copy_all_data bat uses.
+    #
+    # /XF *-wal *-shm *-journal -- DO NOT REMOVE.
+    # A .d copied while still acquiring arrives with a finished-looking
+    # analysis.tdf and a stale analysis.tdf-wal beside it. Any later
+    # READ-WRITE sqlite open replays that WAL, truncates the index to its
+    # mid-acquisition size and deletes the WAL. The spectra in
+    # analysis.tdf_bin survive but become unaddressable. 350 .d on this
+    # estate were destroyed exactly that way (measured 2026-09-21); one
+    # holds an index covering 0.74% of a complete 2.4 GB binary, and DIA-NN
+    # read it as 80 precursors where Spectronaut found 127,842 -- exit 0.
+    # If the WAL never travels, there is nothing left to replay. Wildcards
+    # rather than literal names, so chromatography-data.sqlite-wal is caught.
+    #
+    # /DCOPY:DAT keeps the source directory timestamps. Without it every
+    # archived run's date silently becomes the date it was copied.
     $roboLog = Join-Path $LogDir "flinders_robocopy.log"
     $roboArgs = @("`"$($Dir.FullName)`"", "`"$target`"",
-                  "/E", "/Z", "/FFT", "/R:2", "/W:10", "/IPG:20",
+                  "/XF", "*-wal", "*-shm", "*-journal",
+                  "/E", "/Z", "/FFT", "/DCOPY:DAT", "/R:2", "/W:10", "/IPG:20",
                   "/NP", "/NFL", "/NDL", "/LOG+:`"$roboLog`"")
     Log "copying $($Item.Rel) -> $target"
     $proc = Start-Process robocopy.exe -ArgumentList $roboArgs -WindowStyle Hidden -PassThru

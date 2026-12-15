@@ -439,7 +439,7 @@ CREATE INDEX IF NOT EXISTS idx_dispatch_attempts_status
 -- transfers in the new "hive" processing mode. Watcher's dispatch path
 -- branches on instruments.yml.processing_mode: "local" runs the
 -- existing search/extract pipeline locally; "hive" copies the stable
--- raw to Y:\proteomics-grp\STAN\incoming\<instrument>\ via SMB and
+-- raw to Y:/proteomics-grp/STAN/incoming/<instrument>/ via SMB and
 -- stops. Status state machine:
 --   pending  — rename-from-.partial step still in flight
 --   done     — file is at dest_path with final name
