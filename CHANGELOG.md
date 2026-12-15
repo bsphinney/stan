@@ -33,6 +33,8 @@ announcing it.
   destroy a run's frame index the next time something opens it read-write.
 - **The `peg` and `full` extras pin `pyarrow<26`.** pyarrow 26 does not import
   with the `numpy<2` those extras need.
+- **Python 3.10 lost the acquisition date of some Thermo files.** It cannot parse
+  .NET's 7-digit fractions of a second, so STAN stored a fallback date.
 - `stan doctor` and `stan test` no longer say "Synced to Hive mirror" where
   there is no mirror, and `doctor` lists only STAN's own processes.
 - `stan --help` no longer lists an internal helper as a command.

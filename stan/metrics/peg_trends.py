@@ -229,6 +229,7 @@ def pick_canonical(rows: Iterable[dict]) -> list[dict]:
 # ── Time handling ───────────────────────────────────────────────────
 
 _FRACTION_RE = re.compile(r"(\d{2}:\d{2}:\d{2})\.(\d+)")
+_SHORT_OFFSET_RE = re.compile(r"(:\d\d[+-]\d\d)$")
 
 
 def parse_utc(value: Any) -> datetime | None:
@@ -258,6 +259,8 @@ def parse_utc(value: Any) -> datetime | None:
         # Python 3.10's fromisoformat only takes 3- or 6-digit fractions;
         # PEG never needs sub-second precision, so drop the fraction.
         s = _FRACTION_RE.sub(r"\1", s)
+        # Nor does it take Postgres's hour-only offset ("05:00:00+00").
+        s = _SHORT_OFFSET_RE.sub(r"\1:00", s)
         try:
             dt = datetime.fromisoformat(s)
         except ValueError:

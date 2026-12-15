@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -21,11 +22,11 @@ import pytest
 
 def test_version_sync():
     """pyproject.toml and stan/__init__.py must have the same version."""
-    import tomllib
-
     root = Path(__file__).resolve().parent.parent
-    with open(root / "pyproject.toml", "rb") as f:
-        pyproject_version = tomllib.load(f)["project"]["version"]
+    # A regex, not tomllib: that module only exists from Python 3.11.
+    pyproject_version = re.search(
+        r'^version = "([^"]+)"$', (root / "pyproject.toml").read_text(encoding="utf-8"), re.M
+    ).group(1)
 
     from stan import __version__
     assert __version__ == pyproject_version, (

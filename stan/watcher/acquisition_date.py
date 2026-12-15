@@ -9,6 +9,7 @@ Returns ISO 8601 datetime string or None if extraction fails.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -35,6 +36,19 @@ def get_acquisition_date(raw_path: Path) -> str | None:
     return None
 
 
+def _parse_iso(text: str) -> datetime:
+    """``datetime.fromisoformat`` for vendor timestamps, on every Python.
+
+    Python 3.10 rejects a trailing ``Z`` and any fraction that is not 3 or 6
+    digits, and .NET's round-trip format has 7. Results are stored to the
+    second, so the fraction is dropped.
+    """
+    text = re.sub(r"(:\d\d)\.\d+", r"\1", text.strip())
+    if text[-1:] in ("Z", "z"):
+        text = text[:-1] + "+00:00"
+    return datetime.fromisoformat(text)
+
+
 def _bruker_acquisition_date(d_path: Path) -> str | None:
     """Read AcquisitionDateTime from analysis.tdf GlobalMetadata."""
     tdf = d_path / "analysis.tdf"
@@ -49,7 +63,7 @@ def _bruker_acquisition_date(d_path: Path) -> str | None:
                 # Parse ISO 8601 with timezone, return without tz for storage
                 dt_str = row[0]
                 # Handle timezone offset (e.g. 2024-06-04T15:32:57.862-07:00)
-                dt = datetime.fromisoformat(dt_str)
+                dt = _parse_iso(dt_str)
                 return dt.isoformat(timespec="seconds")
     except Exception:
         logger.debug("Failed to read acquisition date from %s", tdf, exc_info=True)
@@ -77,7 +91,7 @@ def _thermo_acquisition_date(raw_path: Path) -> str | None:
                 dt_str = creation.ToString("o")
             else:
                 dt_str = str(creation)
-            dt = datetime.fromisoformat(dt_str.replace("Z", "+00:00"))
+            dt = _parse_iso(dt_str)
             return dt.isoformat(timespec="seconds")
     except Exception:
         logger.debug("fisher_py unavailable or failed for %s", raw_path, exc_info=True)
@@ -92,7 +106,7 @@ def _thermo_acquisition_date(raw_path: Path) -> str | None:
             meta = _json.loads(json_path.read_text())
             acq_date = meta.get("CreationDate") or meta.get("creation_date")
             if acq_date:
-                dt = datetime.fromisoformat(acq_date)
+                dt = _parse_iso(acq_date)
                 return dt.isoformat(timespec="seconds")
         except Exception:
             logger.debug("Failed to read %s", json_path, exc_info=True)
