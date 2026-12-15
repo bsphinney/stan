@@ -31,6 +31,13 @@ announcing it.
 - **Thermo DIA/DDA detection failed on an instrument's first run, and on every
   run on Windows**, so a DDA run was searched as DIA. The output folder did not
   exist yet, and the Windows build was started through `dotnet`.
+- **Orbitrap DDA runs were searched as DIA** when the raw file's metadata did not
+  settle it, even with "DDA" in the file name. The name now decides before the
+  MS2/MS1 ratio and before the DIA default. All modes, including Hive.
+- **Orbitrap gradients were stored wrong**, rounded to an Evosep method: 44 min
+  for a 30 min run, 88 for 60. The gradient is now derived from the run's own
+  SPD. Peak capacity is computed from it, so it was also too high. Rows already
+  stored are not changed by this release.
 - **The dashboard no longer opens to every network when Tailscale is running.**
   It listened on `0.0.0.0`, and it has no login. It now listens on `127.0.0.1`
   and the Tailscale address only. `--host` is now always used exactly as given;

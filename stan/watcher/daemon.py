@@ -1586,14 +1586,9 @@ class InstrumentWatcher:
         resolved_spd = self._resolve_spd(raw_path)
         gradient_min = self._config.get("gradient_length_min")
         if not gradient_min and resolved_spd:
-            # Snap SPD → typical Evosep gradient length so peak_capacity
-            # can be computed for any TIMS / Whisper / Vanquish-Neo run
-            # whose config didn't pin a gradient.
-            _SPD_TO_GRAD = {200: 6, 100: 11, 60: 21, 40: 30, 30: 44, 15: 88}
-            for s, g in _SPD_TO_GRAD.items():
-                if resolved_spd >= s:
-                    gradient_min = g
-                    break
+            # Lets peak_capacity be computed when the config pins no gradient.
+            from stan.metrics.scoring import gradient_min_for_spd
+            gradient_min = gradient_min_for_spd(resolved_spd)
 
         try:
             if is_dia(mode):

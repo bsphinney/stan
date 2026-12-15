@@ -318,16 +318,10 @@ def _resolve_spd_chain(
 
 
 def _gradient_for_spd(spd: int | None, config_grad: int | None) -> int | None:
-    """Snap SPD → typical Evosep gradient minutes. daemon._store_run table."""
-    if config_grad:
-        return config_grad
-    if not spd:
-        return None
-    _SPD_TO_GRAD = {200: 6, 100: 11, 60: 21, 40: 30, 30: 44, 15: 88}
-    for s, g in _SPD_TO_GRAD.items():
-        if spd >= s:
-            return g
-    return None
+    """The configured gradient, else the one the run's SPD implies."""
+    from stan.metrics.scoring import gradient_min_for_spd
+
+    return config_grad or gradient_min_for_spd(spd)
 
 
 def _run_peg_and_drift(

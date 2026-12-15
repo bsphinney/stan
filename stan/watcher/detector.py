@@ -68,6 +68,21 @@ def detect_bruker_mode(d_path: Path) -> AcquisitionMode:
     return AcquisitionMode.UNKNOWN
 
 
+def mode_from_filename(raw_path: Path) -> AcquisitionMode:
+    """Thermo mode from a standalone ``dda`` or ``dia`` in the file name.
+
+    Returns UNKNOWN when the name has neither, or both.
+    """
+    stem = raw_path.stem.lower()
+    dda = re.search(r"(?<![a-z])dda(?![a-z])", stem)
+    dia = re.search(r"(?<![a-z])dia(?![a-z])", stem)
+    if bool(dda) == bool(dia):
+        return AcquisitionMode.UNKNOWN
+    mode = AcquisitionMode.DDA_ORBITRAP if dda else AcquisitionMode.DIA_ORBITRAP
+    logger.info("Mode from file name: %s for %s", mode.value, raw_path.name)
+    return mode
+
+
 def detect_thermo_mode(
     raw_path: Path,
     trfp_path: Path,
@@ -153,7 +168,9 @@ def _parse_thermo_scan_filters(metadata: dict, raw_path: Path) -> AcquisitionMod
        The 'd' means data-dependent; DIA scans omit it.
     2. SampleData acquisition method name — "dia"/"dda" substring match. Weak
        signal; only used when per-scan data is absent.
-    3. MsData MS2/MS1 ratio — ratio ≥ 15 strongly implies DIA (DDA top-N rarely
+    3. "dia"/"dda" in the file name. Ranked above the ratio because a fast
+       top-N DDA method can look like DIA by scan counts.
+    4. MsData MS2/MS1 ratio — ratio ≥ 15 strongly implies DIA (DDA top-N rarely
        exceeds 15); ratio < 15 is ambiguous and left as UNKNOWN.
     """
     # --- Strategy 1: per-scan ScanFilter strings (full-spectrum JSON) ---
@@ -198,7 +215,12 @@ def _parse_thermo_scan_filters(metadata: dict, raw_path: Path) -> AcquisitionMod
                 logger.info("Mode from method name token 'dda': DDA for %s", raw_path.name)
                 return AcquisitionMode.DDA_ORBITRAP
 
-    # --- Strategy 3: MS2/MS1 scan count ratio from MsData ---
+    # --- Strategy 3: file name ---
+    named = mode_from_filename(raw_path)
+    if named != AcquisitionMode.UNKNOWN:
+        return named
+
+    # --- Strategy 4: MS2/MS1 scan count ratio from MsData ---
     ms1_count = ms2_count = 0
     for item in metadata.get("MsData", []):
         name = item.get("name", "")
@@ -269,8 +291,11 @@ def detect_mode(path: Path, vendor: str, **kwargs) -> AcquisitionMode:
 
         if trfp_path is None:
             logger.debug("TRFP not available for mode detection: %s", path.name)
-            return AcquisitionMode.UNKNOWN
-        return detect_thermo_mode(path, Path(trfp_path), Path(output_dir))
+            return mode_from_filename(path)
+        mode = detect_thermo_mode(path, Path(trfp_path), Path(output_dir))
+        # Unreadable metadata: the name is better evidence than the callers'
+        # DIA default.
+        return mode_from_filename(path) if mode == AcquisitionMode.UNKNOWN else mode
 
     logger.error("Unknown vendor: %s", vendor)
     return AcquisitionMode.UNKNOWN

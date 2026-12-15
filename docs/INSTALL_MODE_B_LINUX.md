@@ -530,14 +530,14 @@ you are watching:
 ~/.stan/venv/bin/python -c "from stan.tools.trfp import ensure_installed; print(ensure_installed())"
 ```
 
-**Do not set `trfp_path` on Linux.** Mode detection runs
-`dotnet <trfp_path>`, but mzML conversion runs `<trfp_path>` directly. No single
-value works for both. Leave it unset, and both use the downloaded DLL through
-`dotnet`.
+**Do not set `trfp_path` on Linux.** mzML conversion runs `<trfp_path>` directly,
+which fails for a `.dll`. Leave it unset: detection and conversion then both run
+the downloaded DLL through `dotnet`.
 
-If detection cannot run (for example, no `dotnet` on `PATH`), the watcher
-searches the file as DIA. Set `forced_mode: dia` or `forced_mode: dda` on an
-instrument whose QC runs always use one mode.
+If the raw file does not say whether a run is DIA or DDA, a standalone `dda` or
+`dia` in the file name decides. With neither, the watcher searches it as DIA. Set
+`forced_mode: dia` or `forced_mode: dda` on an instrument whose QC runs always use
+one mode.
 
 **Verify:** the command prints
 `/home/stan/.stan/tools/ThermoRawFileParser/ThermoRawFileParser.dll`.

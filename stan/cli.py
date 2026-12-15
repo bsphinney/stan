@@ -3353,11 +3353,8 @@ def backfill_metrics(
         existing_spd = row["spd"]
         derived_grad = existing_grad
         if not derived_grad and existing_spd:
-            _SPD_TO_GRAD = {200: 6, 100: 11, 60: 21, 40: 30, 30: 44, 15: 88}
-            for s, g in _SPD_TO_GRAD.items():
-                if int(existing_spd) >= s:
-                    derived_grad = g
-                    break
+            from stan.metrics.scoring import gradient_min_for_spd
+            derived_grad = gradient_min_for_spd(existing_spd)
 
         # Re-extract metrics
         try:
@@ -6197,11 +6194,8 @@ def _test_extract_pipeline(
             # Snap gradient from spd if not pinned
             grad = gradient_min
             if not grad and spd:
-                _SPD_TO_GRAD = {200: 6, 100: 11, 60: 21, 40: 30, 30: 44, 15: 88}
-                for s, g in _SPD_TO_GRAD.items():
-                    if int(spd) >= s:
-                        grad = g
-                        break
+                from stan.metrics.scoring import gradient_min_for_spd
+                grad = gradient_min_for_spd(spd)
 
             vendor = 'bruker' if is_bruker else ('thermo' if is_thermo else None)
             if is_dia:

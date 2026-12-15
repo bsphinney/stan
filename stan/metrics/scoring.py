@@ -92,6 +92,26 @@ def gradient_min_to_spd(minutes: int) -> int | None:
     return max(1, int(1440 / cycle))
 
 
+# Gradient (min) of each named Evosep method, plus 200/40/15 SPD.
+_METHOD_GRADIENT_MIN = {200: 6, 100: 11, 60: 21, 40: 30, 30: 44, 15: 88}
+
+
+def gradient_min_for_spd(spd: int | None) -> int | None:
+    """Estimate gradient length (min) from SPD; inverse of gradient_min_to_spd.
+
+    A named method gives its own gradient. Any other SPD was derived from a
+    gradient, so the same formula is run backwards: 38 -> 30 min. Rounding
+    down to the nearest named method instead stored 44 min for every 30 min
+    Orbitrap run, and 88 for every 60 min one (found 2026-12-15).
+    """
+    if not spd or int(spd) <= 0:
+        return None
+    spd = int(spd)
+    if spd in _METHOD_GRADIENT_MIN:
+        return _METHOD_GRADIENT_MIN[spd]
+    return max(1, round(1440 / (spd * 1.25)))
+
+
 def validate_spd_from_metadata(raw_path) -> int | None:
     """Infer the true SPD of a run from raw-file metadata.
 
