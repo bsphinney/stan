@@ -1585,10 +1585,10 @@ class InstrumentWatcher:
         # per-run gradient length.
         resolved_spd = self._resolve_spd(raw_path)
         gradient_min = self._config.get("gradient_length_min")
-        if not gradient_min and resolved_spd:
+        if not gradient_min:
             # Lets peak_capacity be computed when the config pins no gradient.
-            from stan.metrics.scoring import gradient_min_for_spd
-            gradient_min = gradient_min_for_spd(resolved_spd)
+            from stan.pipeline.hive_process import _gradient_for_spd
+            gradient_min = _gradient_for_spd(resolved_spd, None, raw_path)
 
         try:
             if is_dia(mode):

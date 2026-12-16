@@ -609,7 +609,7 @@ def step_extract(
         record["mode"] = mode_str
 
         resolved_spd = _resolve_spd_chain(raw_path, spd, report_path)
-        resolved_grad = _gradient_for_spd(resolved_spd, gradient_length_min)
+        resolved_grad = _gradient_for_spd(resolved_spd, gradient_length_min, raw_path)
 
         metrics = _extract_metrics(
             report_path=report_path,

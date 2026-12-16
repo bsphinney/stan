@@ -52,3 +52,20 @@ def test_hive_jobs_do_not_pin_a_dotnet_version():
     loads = [ln for ln in source.read_text().splitlines() if ln.startswith("module load dotnet")]
     assert len(loads) == 2
     assert not any("dotnet-core-sdk/" in ln for ln in loads)
+
+
+def test_a_40_min_orbitrap_run_is_not_stored_as_evoseps_44(monkeypatch, tmp_path):
+    from stan.pipeline.hive_process import _gradient_for_spd
+    from stan.tools import trfp
+
+    monkeypatch.setattr(trfp, "extract_metadata", lambda p: {"gradient_length_min": 40})
+    raw = tmp_path / "Ex_HeL50_40m.raw"
+    assert _gradient_for_spd(30, None, raw) == 40
+    assert _gradient_for_spd(30, 35, raw) == 35          # the config still wins
+    assert _gradient_for_spd(30, None, tmp_path / "x.d") == 44
+
+    def broken(p):
+        raise RuntimeError("no dotnet")
+
+    monkeypatch.setattr(trfp, "extract_metadata", broken)
+    assert _gradient_for_spd(30, None, raw) == 44

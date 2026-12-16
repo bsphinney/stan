@@ -317,11 +317,28 @@ def _resolve_spd_chain(
     return None
 
 
-def _gradient_for_spd(spd: int | None, config_grad: int | None) -> int | None:
-    """The configured gradient, else the one the run's SPD implies."""
+def _gradient_for_spd(
+    spd: int | None, config_grad: int | None, raw_path: Path | None = None,
+) -> int | None:
+    """The configured gradient, else a Thermo run's own, else the SPD's.
+
+    SPD 30 is Evosep's 44 min, but also what a 40 min Orbitrap run works out
+    to, so a Thermo file is asked for its length first.
+    """
     from stan.metrics.scoring import gradient_min_for_spd
 
-    return config_grad or gradient_min_for_spd(spd)
+    if config_grad:
+        return config_grad
+    if raw_path is not None and raw_path.suffix.lower() == ".raw":
+        try:
+            from stan.tools.trfp import extract_metadata
+
+            minutes = extract_metadata(raw_path).get("gradient_length_min")
+            if minutes and minutes > 0:
+                return minutes
+        except Exception:
+            logger.debug("No run length from %s", raw_path.name, exc_info=True)
+    return gradient_min_for_spd(spd)
 
 
 def _run_peg_and_drift(
@@ -699,7 +716,7 @@ def process_raw(
             return record
 
         resolved_spd = _resolve_spd_chain(raw_path, spd, report_path)
-        resolved_grad = _gradient_for_spd(resolved_spd, gradient_length_min)
+        resolved_grad = _gradient_for_spd(resolved_spd, gradient_length_min, raw_path)
 
         metrics = _extract_metrics(
             report_path=report_path,
