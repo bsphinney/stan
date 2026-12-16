@@ -89,7 +89,6 @@ _MIRRORED: dict[str, tuple[tuple[str, ...], int]] = {
     "runs": (("id",), 500),
     "peg_ion_hits": (("run_id", "source"), 200),
     "drift_window_centroids": (("run_id", "source"), 200),
-    "drift_peak_clouds": (("run_id", "source"), 5),
     # Sample Health moved to PG in v1.0.14. The dashboard still reads
     # SQLite, so mirror it down like everything else. host_origin exists
     # only on the PG side; the column intersection drops it.
@@ -102,6 +101,9 @@ _MIRRORED: dict[str, tuple[tuple[str, ...], int]] = {
     # centrally by `stan backfill-cirt` on Hive; mirrored so SQLite-reading
     # dashboards get the chart too.
     "irt_anchor_rts": (("run_id",), 200),
+    # Near the end because it is large: a connection lost here must not cost
+    # the small tables above (the live site lost its samples, 2026-12-15).
+    "drift_peak_clouds": (("run_id", "source"), 5),
     # 4DFF ion clouds, ~150 KB of JSON a row: drained newest-first under a
     # per-tick cap (see ``_pull``), not in one gulp.
     "feature_clouds": (("run_id", "source"), 25),

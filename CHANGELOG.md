@@ -11,6 +11,12 @@ deferred items: [`docs/V1_PRERELEASE_CHECKLIST.md`](docs/V1_PRERELEASE_CHECKLIST
 
 ---
 
+## [Unreleased]
+
+- **A dropped PG connection no longer stalls the hosted dashboard** for 15
+  minutes. It is noticed in about a minute, and the small tables (samples,
+  maintenance, cIRT) are copied before the large cloud tables.
+
 ## [1.2.26] — 2026-12-15
 
 - **The public dashboard no longer shows staff email addresses** in the

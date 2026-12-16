@@ -304,6 +304,12 @@ def _is_transient_connect_error(exc: Exception) -> bool:
     return any(m in msg for m in _TRANSIENT_CONNECT_MARKERS)
 
 
+# Notice a dead connection in about a minute. Without these the kernel default
+# applies: a drop mid-copy hung the live site's refresh for 15 min (2026-12-15).
+_KEEPALIVE = {"keepalives": 1, "keepalives_idle": 30,
+              "keepalives_interval": 10, "keepalives_count": 3}
+
+
 def _connect_with_retry():
     """Open a PG Farm connection, retrying transient slot exhaustion.
 
@@ -319,7 +325,7 @@ def _connect_with_retry():
     for attempt in range(1, _CONNECT_MAX_ATTEMPTS + 1):
         try:
             return psycopg2.connect(
-                password=_resolve_pgpassword(), **PG_DEFAULTS
+                password=_resolve_pgpassword(), **{**_KEEPALIVE, **PG_DEFAULTS}
             )
         except psycopg2.OperationalError as e:
             last = e
