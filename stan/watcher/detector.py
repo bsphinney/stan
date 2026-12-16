@@ -83,6 +83,57 @@ def mode_from_filename(raw_path: Path) -> AcquisitionMode:
     return mode
 
 
+def mode_from_scan_flags(
+    command: list[str], raw_path: Path, output_dir: Path, metadata: dict,
+) -> AcquisitionMode:
+    """Thermo mode from the run's own MS2 scan filters.
+
+    Thermo writes a standalone ``d`` in the filter of every data-dependent
+    scan (``FTMS + c NSI d Full ms2 ...``). This is the only evidence that
+    does not depend on how somebody named the file or the method. On
+    2026-12-15, 423 Orbitrap DDA runs whose names did not say so were found
+    stored as DIA.
+
+    Reads about 40 scans from the middle of the run with ThermoRawFileParser's
+    ``query``. Returns UNKNOWN if they cannot be read.
+
+    Args:
+        command: How to start ThermoRawFileParser.
+        raw_path: The .raw file.
+        output_dir: An existing folder for the small result file.
+        metadata: The ``-f=4 -m=0`` metadata, for the number of scans.
+    """
+    total = 0
+    for item in metadata.get("MsData", []):
+        if re.match(r"Number of MS\d+ ", item.get("name", "") + " "):
+            try:
+                total += int(item.get("value", ""))
+            except (TypeError, ValueError):
+                pass
+    first = max(1, total // 2) if total else 1000
+    last = min(first + 40, total) if total else first + 40
+    out = output_dir / f"{raw_path.stem}-scans.json"
+    try:
+        subprocess.run(
+            [*command, "query", f"-i={raw_path}", f"-n={first}-{last}", f"-b={out}"],
+            check=True, capture_output=True, text=True, timeout=120,
+        )
+        scans = json.loads(out.read_text())
+        filters = [
+            str(a.get("value", ""))
+            for scan in scans for a in scan.get("attributes", [])
+            if a.get("name") == "filter string"
+        ]
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError, TypeError) as e:
+        logger.warning("Could not read scan filters of %s: %s", raw_path.name, e)
+        return AcquisitionMode.UNKNOWN
+    if not any("ms2" in f.lower() for f in filters):
+        return AcquisitionMode.UNKNOWN
+    return _parse_thermo_scan_filters(
+        {"Scans": [{"ScanFilter": f} for f in filters]}, raw_path,
+    )
+
+
 def detect_thermo_mode(
     raw_path: Path,
     trfp_path: Path,
@@ -90,8 +141,9 @@ def detect_thermo_mode(
 ) -> AcquisitionMode:
     """Detect acquisition mode from Thermo .raw file via ThermoRawFileParser.
 
-    Runs ThermoRawFileParser with -f=4 -m=0 (metadata-only JSON output),
-    then parses ScanFilter strings to identify DIA vs DDA.
+    Reads the metadata (-f=4 -m=0), then some MS2 scan filters
+    (:func:`mode_from_scan_flags`). The method name, file name and scan ratio
+    are used only if the scan filters cannot be read.
     """
     metadata_path = output_dir / f"{raw_path.stem}-metadata.json"
 
@@ -151,6 +203,9 @@ def detect_thermo_mode(
         logger.exception("Failed to parse metadata JSON: %s", metadata_path)
         return AcquisitionMode.UNKNOWN
 
+    mode = mode_from_scan_flags(command, raw_path, output_dir, metadata)
+    if mode != AcquisitionMode.UNKNOWN:
+        return mode
     return _parse_thermo_scan_filters(metadata, raw_path)
 
 
@@ -183,8 +238,9 @@ def _parse_thermo_scan_filters(metadata: dict, raw_path: Path) -> AcquisitionMod
     if scan_filters:
         # The 'd' flag immediately before "Full ms2" (or anywhere before the
         # isolation m/z) marks data-dependent acquisition. DIA scans omit it.
-        # Match " d " as a whitespace-bounded token to avoid hitting "dd-" etc.
-        dda_pattern = re.compile(r"\bNSI\s+d\s+Full\b|\bNSI\s+sa\s+d\s+Full\b", re.IGNORECASE)
+        # Match "d" as a whitespace-bounded token. Other flags can come first:
+        # Lumos ion trap scans read "ITMS + c NSI r d Full ms2".
+        dda_pattern = re.compile(r"\sd\s+(?:\w+\s+)*?Full\b")
         ms2_filters = [f for f in scan_filters if "ms2" in f.lower()]
         if ms2_filters:
             dda_count = sum(1 for f in ms2_filters if dda_pattern.search(f))

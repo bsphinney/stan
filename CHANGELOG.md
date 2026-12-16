@@ -11,8 +11,13 @@ deferred items: [`docs/V1_PRERELEASE_CHECKLIST.md`](docs/V1_PRERELEASE_CHECKLIST
 
 ---
 
-## [Unreleased]
+## [1.2.27] - 2026-12-15
 
+- **Orbitrap DDA runs are recognized whatever the file is called.** STAN now
+  reads Thermo's data-dependent mark from the scans themselves. Before, a DDA
+  run with no "DDA" in its file or method name was searched as DIA and gave
+  believable but wrong numbers. Labs with Orbitrap DDA runs should check any
+  that are stored as DIA.
 - **A dropped PG connection no longer stalls the hosted dashboard** for 15
   minutes. It is noticed in about a minute, and the small tables (samples,
   maintenance, cIRT) are copied before the large cloud tables.
