@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import polars as pl
 
-from stan.community.scripts.consolidate import _dedupe_by_fingerprint
+from stan.community.scripts.consolidate import _dedupe_by_acquisition, _dedupe_by_fingerprint
 
 
 def _row(fp, submitted_at, n_precursors):
@@ -68,3 +68,42 @@ def test_already_unique_input_is_unchanged():
         _row("bbb", "2026-05-02T00:00:00Z", 31000),
     ])
     assert _dedupe_by_fingerprint(df).height == 2
+
+
+def _acq(name, start="2025-12-10T04:11:09+00:00", at="2026-05-01T00:00:00Z", n=15085,
+         mode="dia", model="Orbitrap Exploris 480", **kw):
+    return {"run_name": name, "run_date": start, "submitted_at": at, "n_precursors": n,
+            "n_peptides": n - 100, "n_proteins": 3000, "n_psms": 0,
+            "acquisition_mode": mode, "instrument_model": model, **kw}
+
+
+def test_renamed_copy_of_one_acquisition_counts_once():
+    df = pl.DataFrame([
+        _acq("Ex101225_60m_1.raw"),
+        _acq("Ex101225_60m_1Lo.raw", at="2026-05-02T00:00:00Z"),
+        # The same start time, stored with fractions of a second.
+        _acq("Ex101225_60m_1b.raw", start="2025-12-10T04:11:09.183543+00:00",
+             at="2026-04-01T00:00:00Z"),
+        _acq("next.raw", start="2025-12-10T05:20:00+00:00"),
+    ])
+    out = _dedupe_by_acquisition(df)
+    assert out["run_name"].to_list() == ["Ex101225_60m_1Lo.raw", "next.raw"]
+    assert out.columns == df.columns
+
+
+def test_dia_and_diapasef_labels_are_one_run():
+    df = pl.DataFrame([_acq("a.d", mode="dia", model="timsTOF HT"),
+                       _acq("b.d", mode="diapasef", model="timsTOF HT")])
+    assert _dedupe_by_acquisition(df).height == 1
+
+
+def test_different_runs_are_never_merged():
+    df = pl.DataFrame([
+        _acq("a.raw"),
+        _acq("b.raw", n=15086),                          # other counts
+        _acq("c.raw", mode="dda"),                       # other mode
+        _acq("d.raw", model="Orbitrap Fusion Lumos"),    # other instrument
+        _acq("e.raw", start=None), _acq("f.raw", start=None),              # no start
+        _acq("g.raw", start="2025-12-10"), _acq("h.raw", start="2025-12-10"),  # date only
+    ])
+    assert _dedupe_by_acquisition(df).height == df.height

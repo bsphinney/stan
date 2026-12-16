@@ -170,7 +170,7 @@ What ships today vs. what's still planned.
 | Watcher daemon | Done | File-stability detection, hot-reloaded config, recursive monitoring, startup catch-up sweep. Each start writes a log to `<config dir>/logs/watch_<ts>.log`. |
 | Acquisition mode detection | Done | Bruker via `analysis.tdf.Frames.MsmsType`; Thermo from the data-dependent mark in its own scan filters, via ThermoRawFileParser; method name, then file name, only if scans cannot be read. |
 | Local DIA-NN execution | Done | Default. Subprocess on the machine that runs `stan watch` (Mode B box, or the instrument PC in Mode A), community-standard params. |
-| Local Sage execution | Done | Default. Bruker `.d` native, Thermo `.raw` via ThermoRawFileParser → mzML. |
+| Local Sage execution | Done | Default. Bruker `.d` native, Thermo `.raw` via ThermoRawFileParser → mzML. Ion-trap MS2 is detected per run and searched at ±0.35 Da (v1.2.28). |
 | SLURM HPC execution (optional) | Done | Mode C: a login-node cron runs `stan hive-dispatch`, which submits one `stan hive-process` job per raw file. See `docs/INSTALL_MODE_C_HPC.md`. The older per-instrument `execution_mode: slurm` path (the watcher submits over SSH with `paramiko`, the `[hpc]` extra) still exists but is not for new installs. |
 | Metric extraction (DIA + DDA) | Done | Polars-based, from `report.parquet` and `results.sage.parquet`. |
 | IPS scoring | Done | 3-component depth composite (precursors / peptides / proteins), 0–100, percentile-mapped against an `(instrument family, SPD bucket)` cohort. See `docs/ips_metric.md`. |

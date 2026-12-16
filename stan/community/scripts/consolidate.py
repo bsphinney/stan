@@ -68,6 +68,51 @@ def _dedupe_by_fingerprint(df: pl.DataFrame) -> pl.DataFrame:
     return out
 
 
+# Same acquisition = same instrument model, start time (to the second), DDA or
+# DIA, and the same four counts.
+_ACQ_COUNTS = ("n_precursors", "n_peptides", "n_proteins", "n_psms")
+
+
+def _dedupe_by_acquisition(df: pl.DataFrame) -> pl.DataFrame:
+    """Collapse copies of one acquisition stored under different file names.
+
+    The fingerprint contains the file name, so ``run_1.raw`` and its renamed
+    copy ``run_1-good.raw`` both counted: 237 extra rows of 3,601 on
+    2026-12-16. Keeps the newest. The counts must match as well as the start
+    time, so a date with no time of day cannot merge a day's runs. Rows with
+    no start time or no counts pass through.
+    """
+    need = {"instrument_model", "run_date", "acquisition_mode"}
+    if not need <= set(df.columns):
+        return df
+    counts = [pl.col(c).cast(pl.Int64, strict=False).fill_null(0).alias(f"_k_{c}")
+              for c in _ACQ_COUNTS if c in df.columns]
+    if not counts:
+        return df
+    work = df.with_row_index("_row").with_columns(
+        # "2021-06-13T03:58:24.183543+00:00" and "...24+00:00" are one run.
+        pl.col("run_date").cast(pl.Utf8, strict=False).str.slice(0, 19)
+        .str.replace(" ", "T").alias("_k_start"),
+        pl.col("acquisition_mode").str.to_lowercase().str.contains("dda").alias("_k_dda"),
+        *counts,
+    )
+    names = [c.meta.output_name() for c in counts]
+    usable = (
+        (pl.col("_k_start").str.len_chars() == 19) & (pl.sum_horizontal(names) > 0)
+    ).fill_null(False)
+    keyed = work.filter(usable)
+    if "submitted_at" in df.columns:
+        keyed = keyed.sort(pl.col("submitted_at").cast(pl.Utf8, strict=False), nulls_last=False)
+    keyed = keyed.unique(
+        subset=["instrument_model", "_k_start", "_k_dda", *names], keep="last",
+    )
+    out = pl.concat([keyed, work.filter(~usable)]).sort("_row").select(df.columns)
+    if out.height < df.height:
+        logger.info("Collapsed %d renamed copies of the same acquisition: %d -> %d rows",
+                    df.height - out.height, df.height, out.height)
+    return out
+
+
 def main() -> None:
     """Run nightly consolidation."""
     token = os.environ.get("HF_TOKEN", "")
@@ -114,6 +159,7 @@ def main() -> None:
     logger.info("Total submissions: %d", all_submissions.height)
 
     all_submissions = _dedupe_by_fingerprint(all_submissions)
+    all_submissions = _dedupe_by_acquisition(all_submissions)
 
     # 3. v1.0 normalization — splits into v1 / historical / quarantine.
     # Shared with migrate_v1.py so the nightly run stays in lockstep with

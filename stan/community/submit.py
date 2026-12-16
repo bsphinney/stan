@@ -198,6 +198,14 @@ def attach_tic(run: dict) -> dict:
     return run
 
 
+ION_TRAP_HELD = ("ion-trap MS2: held until the community site shows it "
+                 "separately from Orbitrap MS2")
+
+
+def _is_ion_trap(run: dict) -> bool:
+    return str(run.get("ms2_analyzer") or "").strip().lower() in ("it", "itms", "ion_trap", "iontrap")
+
+
 def submission_readiness(run: dict) -> tuple[str, str]:
     """Would this run be accepted by the relay right now?
 
@@ -214,6 +222,11 @@ def submission_readiness(run: dict) -> tuple[str, str]:
     validation = validate_submission(dict(run), "dda" if is_dda else "dia")
     if validation.rejected_gates:
         return "ineligible", "; ".join(validation.rejected_gates)
+    # Ion-trap and Orbitrap MS2 give different PSM counts for the same sample
+    # and the public site has one Lumos DDA group, so ion-trap runs wait until
+    # it shows the two apart (v1.2.28).
+    if is_dda and _is_ion_trap(run):
+        return "ineligible", ION_TRAP_HELD
     # submit_to_benchmark checks the DIA-NN version for EVERY mode (DDA rows
     # included) and, when the row has none, falls back to the `diann` on this
     # host's PATH. That fallback is not taken here: it answers "unknown" on the
@@ -332,6 +345,10 @@ def submit_to_benchmark(
 
     display_name = community_config.get("display_name", "") or "Anonymous Lab"
     mode = run.get("mode", "").lower()
+
+    # Every submit path comes through here, not only submit-all and Sync.
+    if "dda" in mode and _is_ion_trap(run):
+        raise ValueError(f"Not submitted: {ION_TRAP_HELD}")
 
     # Validate (including library hash verification)
     from stan.search.community_params import SEARCH_PARAMS_VERSION

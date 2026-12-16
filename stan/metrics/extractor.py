@@ -791,71 +791,24 @@ def extract_dda_metrics(
         median_delta_mass = 0.0
         pct_lt5ppm = 0.0
 
-    # ── Points across peak for DDA ─────────────────────────────────
-    # Sage reports retention_time per PSM. For DDA, we estimate peak width
-    # from the spread of PSM RTs per peptide (multiple PSMs from the same
-    # peptide across its elution window).
-    median_peak_width_sec: float | None = None
-    median_points_across_peak: float | None = None
-
-    rt_col = _find_column(df, ["retention_time", "rt", "RT"])
-    if rt_col and peptide_col:
-        # Group PSMs by peptide and compute RT spread per peptide
-        pep_rt = (
-            filt.group_by(peptide_col)
-            .agg(
-                pl.col(rt_col).min().alias("rt_min"),
-                pl.col(rt_col).max().alias("rt_max"),
-                pl.len().alias("n_scans"),
-            )
-            .filter(pl.col("n_scans") >= 3)  # need 3+ PSMs to estimate width
-            .with_columns(
-                ((pl.col("rt_max") - pl.col("rt_min")) * 60).alias("peak_width_sec")
-            )
-            .filter(pl.col("peak_width_sec") > 0)
-        )
-
-        if pep_rt.height > 0:
-            median_peak_width_sec = float(pep_rt["peak_width_sec"].median())
-            median_points_across_peak = float(pep_rt["n_scans"].median())
-
-    elif rt_col:
-        # Fallback: estimate MS1 cycle time from consecutive scan RTs
-        sorted_rts = filt.sort(rt_col)
-        diffs = sorted_rts.with_columns(
-            (pl.col(rt_col).diff() * 60).alias("dt_sec")
-        ).filter(pl.col("dt_sec") > 0).filter(pl.col("dt_sec") < 5)
-
-        if diffs.height > 0:
-            median_cycle = float(diffs["dt_sec"].median())
-            # Estimate: typical DDA peak ~10-15s, points = peak_width / cycle
-            if median_cycle > 0 and gradient_min > 0:
-                # Rough estimate from total PSMs and gradient
-                estimated_peak_width = gradient_min * 60 / (n_psms / 10) if n_psms > 0 else 10.0
-                estimated_peak_width = max(3.0, min(30.0, estimated_peak_width))
-                median_peak_width_sec = estimated_peak_width
-                median_points_across_peak = estimated_peak_width / median_cycle
-
-    # v1.0.6: DDA rows were shipping with peak_capacity NULL because
-    # this return dict never called _peak_capacity, unlike the DIA path.
-    # The relay's v1.0 completeness check rejects those submissions with
-    # "Missing: peak_capacity" — 22 Sage rows were stuck on it. Both
-    # inputs are already in scope here, so compute it the same way DIA
-    # does rather than leaving Track A permanently un-submittable.
-    peak_cap = _peak_capacity(median_peak_width_sec, gradient_min)
+    # Peak width, points across the peak and peak capacity stay empty for DDA
+    # (v1.2.28). Until then the width was the RT spread of peptides with 3+
+    # PSMs, which measures how often a peptide was picked again, not how wide
+    # its peak is: peak capacities ran from 10 to 3,163. Sage's PSM table has
+    # no elution profile to measure, and the relay does not ask DDA for these.
 
     return {
         "n_psms": n_psms,
         "n_peptides_dda": n_peptides,
         "n_proteins": n_proteins,
-        "peak_capacity": peak_cap,
+        "peak_capacity": None,
         "median_hyperscore": median_score,
         "pct_hyperscore_gt30": pct_score_gt30,
         "ms2_scan_rate": ms2_scan_rate,
         "median_delta_mass_ppm": median_delta_mass,
         "pct_delta_mass_lt5ppm": pct_lt5ppm,
-        "median_peak_width_sec": median_peak_width_sec,
-        "median_points_across_peak": median_points_across_peak,
+        "median_peak_width_sec": None,
+        "median_points_across_peak": None,
         # v0.2.212: DDA QC searches with Sage on STAN.
         "search_engine": "sage",
         "diann_version": None,  # not applicable to DDA

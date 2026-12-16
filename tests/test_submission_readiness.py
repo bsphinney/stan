@@ -55,6 +55,25 @@ def test_dda_does_not_need_dia_metrics():
     assert submission_readiness(dict(DDA, diann_version="2.3.0")) == ("ready", "")
 
 
+def test_ion_trap_dda_is_held_back(monkeypatch):
+    """v1.2.28: the public Lumos DDA group does not separate ion-trap MS2."""
+    import pytest
+
+    from stan.community import submit
+
+    run = dict(DDA, mode="DDA", run_name="FL_HeL50_60m.raw", ms2_analyzer="IT", diann_version="2.3.0")
+    state, why = submission_readiness(run)
+    assert state == "ineligible" and "ion-trap" in why
+    assert submission_readiness(dict(run, ms2_analyzer="OT")) == ("ready", "")
+
+    def no_network(*a, **k):
+        raise AssertionError("an ion-trap run reached the relay")
+
+    monkeypatch.setattr(submit, "_post_submission", no_network)
+    with pytest.raises(ValueError, match="ion-trap"):
+        submit.submit_to_benchmark(run, spd=19, diann_version="2.3.0")
+
+
 def test_dda_without_a_diann_version_is_ineligible():
     """Review of 1.2.10: submit_to_benchmark checks the version for DDA too and
     fails 'unknown'; these 18 rows were counted ready and failed every sync."""

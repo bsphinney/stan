@@ -11,6 +11,23 @@ deferred items: [`docs/V1_PRERELEASE_CHECKLIST.md`](docs/V1_PRERELEASE_CHECKLIST
 
 ---
 
+## [1.2.28] - 2026-12-16
+
+- **DDA runs with ion-trap MS2 get their own Sage settings** (±0.35 Da fragment
+  tolerance instead of ±20 ppm). On our Lumos files the old setting found few or
+  no PSMs; the same files now give a median of about 14,000. STAN also reads the
+  MS2 detector on machines without fisher_py, such as a Linux cluster, where it
+  used to answer "unknown". Orbitrap DDA and DIA settings are unchanged.
+- **Ion-trap DDA runs are not sent to the community benchmark for now.** They
+  wait until the site shows them separately from Orbitrap MS2.
+- **Thermo gradients come from the run itself.** A 40 min gradient was stored as
+  Evosep's 44.
+- **DDA peak width, points across the peak and peak capacity are left empty.**
+  The old values came from how often a peptide was picked again, not from its
+  peak.
+- **The nightly benchmark build counts each acquisition once**, even when the raw
+  file was renamed (`run_1.raw` and `run_1-good.raw`).
+
 ## [1.2.27] - 2026-12-15
 
 - **Orbitrap DDA runs are recognized whatever the file is called.** STAN now

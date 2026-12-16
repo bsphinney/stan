@@ -339,7 +339,11 @@ community site requires (the TIC trace, peak capacity, peak width, …) are
 listed under the button as *waiting for metrics* and go out once STAN has
 computed them (on Hive, a backfill job; the TIC is read from where STAN stores
 it, so a trace in `tic_traces` counts). DDA runs need a recorded DIA-NN 2.3.x
-version, like DIA runs, because `submit_to_benchmark` checks it for both. A run the site already holds is recorded as submitted instead
+version, like DIA runs, because `submit_to_benchmark` checks it for both.
+DDA runs with ion-trap MS2 are searched with their own Sage settings (±0.35 Da
+fragments, from 1.2.28) and are not sent yet: they wait until the community
+site shows them separately from Orbitrap MS2. DDA runs have no peak width or
+peak capacity, because Sage's results do not contain a peak to measure. A run the site already holds is recorded as submitted instead
 of failing on every sync. Pressing the button sets `community_submit: true` in
 `community.yml`.
 
