@@ -618,6 +618,42 @@ def scan_facts_from_filters(filters) -> dict:
     return {"ms2_analyzer": analyzer, "faims": (saw_cv if n_read else None)}
 
 
+def _filters_from_trfp(raw_path: Path) -> list[str]:
+    """Scan filters of ~40 mid-run scans, read by ThermoRawFileParser.
+
+    Mid-run, because the first scans of a run can all be MS1. Empty if
+    ThermoRawFileParser is not installed (this never downloads it) or cannot
+    read the file.
+    """
+    import tempfile
+
+    try:
+        if not is_installed():  # raises on macOS, which TRFP does not support
+            logger.debug("Neither fisher_py nor TRFP installed — no scan filters")
+            return []
+        meta = extract_metadata(raw_path)
+        total = meta.get("n_ms1_scans", 0) + meta.get("n_ms2_scans", 0)
+        first = max(1, total // 2) if total else 1000
+        last = min(first + 40, total) if total else first + 40
+        with tempfile.TemporaryDirectory(prefix="stan_filters_") as tmp:
+            out = Path(tmp) / "scans.json"
+            subprocess.run(
+                [*_build_command(ensure_installed()), "query",
+                 f"-i={raw_path}", f"-n={first}-{last}", f"-b={out}"],
+                check=True, capture_output=True, text=True, timeout=120,
+            )
+            scans = json.loads(out.read_text())
+        return [
+            str(a.get("value", ""))
+            for scan in scans for a in scan.get("attributes", [])
+            if a.get("name") == "filter string"
+        ]
+    except (OSError, RuntimeError, subprocess.SubprocessError,
+            ValueError, AttributeError, TypeError) as e:
+        logger.warning("Could not read scan filters of %s: %s", raw_path.name, e)
+        return []
+
+
 def detect_scan_facts(raw_path: Path, max_scans: int = 200) -> dict:
     """MS2 analyzer and FAIMS from one pass over the scan filter strings.
 
@@ -640,8 +676,11 @@ def detect_scan_facts(raw_path: Path, max_scans: int = 200) -> dict:
     more robust than substring-matching "ms2". A FAIMS run carries a
     ``cv=`` compensation voltage in every filter (see ``_FAIMS_CV_RE``).
 
-    ``ms2_analyzer`` is "unknown" and ``faims`` None when the file
-    cannot be read or fisher_py is not installed (it is not, on Hive).
+    Without fisher_py (Hive does not have it) the filters come from
+    ThermoRawFileParser's ``query``, if that is installed.
+
+    ``ms2_analyzer`` is "unknown" and ``faims`` None when neither can read
+    the file.
     Exploris is always OT (no ion trap). Thermo-only: a Bruker ``.d``
     answers "unknown"/None here; callers stamp "tof"/False themselves.
     """
@@ -651,8 +690,7 @@ def detect_scan_facts(raw_path: Path, max_scans: int = 200) -> dict:
     try:
         from fisher_py import RawFile
     except ImportError:
-        logger.debug("fisher_py not installed — cannot read scan filters")
-        return unknown
+        return scan_facts_from_filters(_filters_from_trfp(raw_path))
 
     try:
         raw = RawFile(str(raw_path))

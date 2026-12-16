@@ -218,31 +218,34 @@ COMMUNITY_SAGE_PARAMS: dict = {
     "deisotope": True,
 }
 
-# Tribrid ion-trap MS2 variant. Lumos / Eclipse / Ascend / Tribrid
-# Fusion can acquire DDA MS2 in the ion trap (ITMS).
+# Tribrid ion-trap MS2 variant. Lumos / Eclipse / Ascend / Tribrid Fusion can
+# acquire DDA MS2 in the ion trap (ITMS), where fragments are good to a few
+# tenths of a dalton, not 20 ppm. Until 1.2.28 this was a copy of the orbitrap
+# settings and ion-trap runs scored far too low, or zero.
 #
-# Empirically (Lumos baseline_output 2026-04-15, OT-tight params):
-#   FL280525-HCDIT_60m         → 4684 PSMs (rsq=0.80) ✅
-#   FL150925-HCD-IT_60m        →  740 PSMs (rsq=NaN)
-#   FL050525-HCDIT_60m_2       →    0 PSMs
-#   FL050525-newDualIT-HCDIT   →    0 PSMs
+# Chosen from a sweep on UC Davis Lumos runs, Sage 0.14.7, 2026-12-15
+# (PSMs at 1% FDR, 12 settings tried):
+#                                     20 ppm   0.25   0.35    0.5    0.6 Da
+#   FL280525_HeL50-DdaUnvID_60m         6653  20116  20054  19130  18768
+#   FL221124_HeL50-Dda_120m             7917  32340  31737  29706  29102
+#   FL070126_HeL50-Dda_60m_1            2331  20220  19864  18970  18638
+#   FL221124_HeL50-HCDIT-Dda_60mGood    3626  15613  15363  14704  14349
+#   FL260922_HeLa50ng_testSensit_60m       0  13948  13924  13511  13148
+#   FL050525_HeL50-Dda-HCDIT_60m_2         0  11484  11530  11007  10049
+#   FL300925_HeL50_Dda_90m_2               0  10353  10533   9846   9776
+# 0.25 and 0.35 Da are level; 0.35 leaves more room for calibration drift.
 #
-# So Sage with ±20 ppm fragment_tol DOES return matches on
-# well-calibrated IT data — Sage doesn't refuse low-res spectra at
-# tight tol, it just becomes calibration-sensitive. A naive widen
-# to ±0.5 Da swamps the search with noise (decoys win FDR), which
-# v0.2.291 testing confirmed on FL190525-HCDIT (0 PSMs at ±0.5 Da
-# vs 4684 PSMs at ±20 ppm on a different HCDIT run).
+# Two more runs gave 0 at every fragment tolerance (one of them is the file
+# that made v0.2.291 reject 0.5 Da). Their precursor masses were off by 17 and
+# 19 ppm, outside precursor_tol: a calibration fault of the run.
 #
-# Until we run a proper IT parameter sweep (fragment_tol values
-# 0.05/0.1/0.2/0.4 Da × isotope_errors × min_matched_peaks) against
-# both a known-good and a known-zero IT raw, IT keeps the OT
-# defaults. Detection still runs and the ms2_analyzer label still
-# flows through, so the OT-OT vs OT-IT cohort split on the
-# leaderboard works once the relay schema lands. The fragment_tol
-# tuning is the next iteration.
+# Deisotoping needs resolved isotopes. Sage's docs advise larger buckets for
+# low-resolution MS2; that affects speed, not results.
 COMMUNITY_SAGE_PARAMS_IT: dict = {
     **COMMUNITY_SAGE_PARAMS,
+    "database": {**COMMUNITY_SAGE_PARAMS["database"], "bucket_size": 65536},
+    "fragment_tol": {"da": [-0.35, 0.35]},
+    "deisotope": False,
 }
 
 COMMUNITY_SAGE_SLURM: dict = {
@@ -264,7 +267,7 @@ def get_community_sage_params(
     Args:
         cache_dir: Override for the local cache directory on Hive.
         ms2_analyzer: "OT" for orbitrap MS2 (default; ±20 ppm fragment_tol)
-            or "IT" for ion-trap MS2 (±0.5 Da). Tribrid Lumos/Eclipse/
+            or "IT" for ion-trap MS2 (±0.35 Da). Tribrid Lumos/Eclipse/
             Ascend can switch between the two; detect via
             ``stan.tools.trfp.detect_ms2_analyzer`` before calling.
 

@@ -472,16 +472,11 @@ def submit_to_benchmark(
         # split the OT-OT vs OT-IT cohort cards once the schema
         # lands, without backfilling old runs.
         "ms2_analyzer": run.get("ms2_analyzer") or "",
-        # v0.2.308: forward-compat marker — IT submissions are
-        # currently searched with the SAME OT-tuned Sage params
-        # because the IT param sweep hasn't been run yet (see
-        # community_params.COMMUNITY_SAGE_PARAMS_IT comment).
-        # Stamping it_params_tuned=false on every IT row now means
-        # the future v1.1 cohort split can cleanly filter "real
-        # IT-tuned cohort" vs "historical IT-on-OT-params". OT and
-        # tof rows always get True since their params are correct
-        # for their analyzer.
-        "it_params_tuned": (run.get("ms2_analyzer") or "") != "IT",
+        # False marks an ion-trap (IT) row that was searched with the
+        # orbitrap Sage settings, as every IT row was before 1.2.28. Those
+        # clients sent False themselves; from 1.2.28 IT has its own settings
+        # (community_params.COMMUNITY_SAGE_PARAMS_IT), so it is always True.
+        "it_params_tuned": True,
         # v1.2.16 (P3a, spec §A.5 B4 + decision 12). Relay 1.7.0 stores
         # them; an older relay ignores unknown fields, so sending is safe.
         # lc_model: canonical LC name read from the raw file at ingest (the

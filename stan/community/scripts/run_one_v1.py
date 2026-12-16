@@ -397,7 +397,7 @@ def run_sage(raw: Path, out_dir: Path, vendor: str) -> Path | None:
 
     # Detect Thermo MS2 analyzer (OT vs IT) so Sage gets the right
     # fragment tolerance. Tribrids (Lumos/Eclipse/Ascend) can run
-    # ion-trap MS2 which needs ±0.5 Da, not ±20 ppm. Bruker .d skips
+    # ion-trap MS2 which needs ±0.35 Da, not ±20 ppm. Bruker .d skips
     # detection (TOF, neither OT nor IT) and Sage uses OT params by
     # default — same as before for timsTOF.
     ms2_analyzer = "OT"

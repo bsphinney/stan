@@ -187,8 +187,47 @@ def test_detect_scan_facts_without_fisher_py_or_on_a_d(tmp_path, monkeypatch):
     monkeypatch.setattr(builtins, "__import__", no_fisher)
     raw = tmp_path / "run.raw"
     raw.write_bytes(b"\0" * 16)
+    monkeypatch.setattr(trfp, "is_installed", lambda: False)
     assert trfp.detect_scan_facts(raw) == {"ms2_analyzer": "unknown", "faims": None}
     assert trfp.detect_ms2_analyzer(raw) == "unknown"
+
+
+def test_detect_scan_facts_uses_trfp_without_fisher_py(tmp_path, monkeypatch):
+    """Hive has no fisher_py: every Lumos ion-trap run was "unknown" there."""
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from stan.tools import trfp
+
+    monkeypatch.setitem(sys.modules, "fisher_py", None)  # import fails
+    monkeypatch.setattr(trfp, "is_installed", lambda: True)
+    monkeypatch.setattr(trfp, "ensure_installed", lambda: Path("/t/trfp"))
+    monkeypatch.setattr(trfp, "_build_command", lambda p: [str(p)])
+    monkeypatch.setattr(
+        trfp, "extract_metadata", lambda p: {"n_ms1_scans": 1000, "n_ms2_scans": 20000})
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        out = Path(next(a for a in cmd if a.startswith("-b="))[3:])
+        out.write_text(json.dumps([{"attributes": [{"name": "filter string", "value": f}]} for f in (
+            "FTMS + p NSI Full ms [375.0000-1500.0000]",
+            "ITMS + c NSI r d Full ms2 688.7247@cid31.00 [185.0000-1388.0000]")]))
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(trfp.subprocess, "run", run)
+    raw = tmp_path / "FL070126_HeL50-Dda_60m_1.raw"
+    raw.write_bytes(b"\0")
+    assert trfp.detect_scan_facts(raw) == {"ms2_analyzer": "IT", "faims": False}
+    assert "-n=10500-10540" in calls[0]
+
+    def broken(cmd, **kw):
+        raise subprocess.CalledProcessError(1, cmd)
+
+    monkeypatch.setattr(trfp.subprocess, "run", broken)
+    assert trfp.detect_scan_facts(raw) == {"ms2_analyzer": "unknown", "faims": None}
 
 
 def test_detect_scan_facts_reads_fisher_py_once(tmp_path, monkeypatch):
