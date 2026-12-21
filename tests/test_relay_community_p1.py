@@ -48,8 +48,8 @@ def test_space_version(client):
     # overlay (tests/test_relay_community_tic.py) as 1.6.0; P3a (schema,
     # tests/test_relay_community_p3a.py) as 1.7.0; P3b (tests/test_relay_community_p3b.py)
     # as 1.8.0; P3c (tests/test_relay_community_p3c.py) is 1.9.0.
-    assert client.get("/api/version").json()["version"] == "1.9.1"
-    assert "community site v1.9.1" in _page(client)
+    assert client.get("/api/version").json()["version"] == "1.9.2"
+    assert "community site v1.9.2" in _page(client)
 
 
 # ── server: D4, no file names in public responses ────────────────────

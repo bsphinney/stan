@@ -188,9 +188,9 @@ def test_space_version_is_1_5_0_or_later(client, relay):
     # as 1.6.0; P3a (schema, tests/test_relay_community_p3a.py) as 1.7.0; P3b
     # (tests/test_relay_community_p3b.py) as 1.8.0; P3c (facilities,
     # tests/test_relay_community_p3c.py) is 1.9.0.
-    assert relay.SPACE_VERSION == "1.9.1"
-    assert client.get("/api/version").json()["version"] == "1.9.1"
-    assert "community site v1.9.1" in _page(client)
+    assert relay.SPACE_VERSION == "1.9.2"
+    assert client.get("/api/version").json()["version"] == "1.9.2"
+    assert "community site v1.9.2" in _page(client)
 
 
 def test_where_anchor_is_the_lookup_and_the_ranges_follow(client):

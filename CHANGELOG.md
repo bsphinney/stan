@@ -11,6 +11,15 @@ deferred items: [`docs/V1_PRERELEASE_CHECKLIST.md`](docs/V1_PRERELEASE_CHECKLIST
 
 ---
 
+## [1.2.30] - 2026-12-21
+
+Community site and README only (Space **1.9.2**). Nothing in the STAN client changes.
+
+- **The community site's footer asks visitors to star STAN on GitHub.**
+- **The README says QC file names reach the public dataset** and names the
+  opt-out (`STAN_STRIP_RUN_NAME=1`). It had said only aggregate metrics were
+  submitted. It also notes that ion-trap DDA runs are held back.
+
 ## [1.2.29] - 2026-12-21
 
 Community site only (`hf_space/app.py`, Space **1.9.1**). Nothing in the STAN

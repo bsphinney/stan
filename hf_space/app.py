@@ -50,7 +50,7 @@ logger = logging.getLogger(__name__)
 # /api/version. Distinct from PINNED_DIANN_VERSION (a DIA-NN pin) and
 # from the STAN client version — the Space and the client release
 # independently. Bump on every deploy.
-SPACE_VERSION = "1.9.1"
+SPACE_VERSION = "1.9.2"
 
 # Fields a submission row keeps on the server but that no public response
 # may carry (community redesign D4, decision 5). run_name is the raw file
@@ -5478,6 +5478,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 </div>
 
 <div class="footer">
+    <p style="margin-bottom: 0.4rem;">Like STAN? <a href="https://github.com/bsphinney/stan">Star it on GitHub</a> &#9733; so other labs can find it.</p>
     <p>STAN Community Benchmark &mdash; <a href="https://github.com/bsphinney/stan">source-available</a>, free for academic and non-profit use, built at the <a href="https://proteomics.ucdavis.edu">UC Davis Proteomics Core</a></p>
     <p style="margin-top: 0.25rem;">Data: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> &middot; Code: <a href="https://github.com/bsphinney/stan/blob/main/LICENSE">STAN Academic License</a> (free for academic and non-profit use; commercial use by written permission) &middot; Raw files are never uploaded &middot; Anonymous by default &middot; Emails are NEVER stored (only one-way hashes for verification) &middot; <a href="#join-fields">Every published field</a></p>
 </div>
