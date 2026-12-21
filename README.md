@@ -26,7 +26,7 @@ Proteomics core facilities need continuous, automated QC. The existing options a
 
 The approach is watcher-based: a daemon monitors your acquisition directory, waits for each file to finish writing (vendor-specific stability detection), identifies DIA vs. DDA acquisition mode from the raw file itself, dispatches the appropriate search engine, extracts a fixed set of QC metrics, and gates the result against configurable thresholds. Everything lands in a local SQLite database and is visible on a single-page dashboard. On a SLURM cluster (Mode C), a login-node cron job does the watching instead and submits one SLURM job per raw file.
 
-The community benchmark uses a frozen FASTA + spectral library so that precursor and PSM counts are comparable across labs. Submission is aggregate metrics only — no raw files, no sample metadata leave your building. A public leaderboard is hosted at [community.stan-proteomics.org](https://community.stan-proteomics.org), faceted by instrument family, gradient length (SPD), and injection amount.
+The community benchmark uses a frozen FASTA + spectral library so that precursor and PSM counts are comparable across labs. Submission is run-level metrics plus the QC run's file name (which you can turn off) — no raw files and no sample metadata leave your building. A public leaderboard is hosted at [community.stan-proteomics.org](https://community.stan-proteomics.org), faceted by instrument family, gradient length (SPD), and injection amount.
 
 ---
 
@@ -110,7 +110,7 @@ detector.py → reads .d/analysis.tdf or .raw metadata → DIA or DDA?
 
 - **Precursor count (DIA) and PSM count (DDA) are the primary metrics** — not protein count. Protein count is confounded by FASTA choice and inference settings and is shown only as a contextual secondary. This is what makes cross-lab comparison valid.
 - **Community benchmark is the cross-lab surface** — submissions are compared only within `(instrument family, SPD bucket, injection amount bucket)`. Opt-in; default off.
-- **Privacy** — raw files never leave your lab. Only aggregate run-level metrics are submitted. Serial numbers are stored server-side but never exposed in the API or downloads.
+- **Privacy** — raw files never leave your lab. Only run-level metrics are submitted, along with each QC run's file name. The community site and its API never show the file name, but it is stored in the public dataset, so keep patient, customer and project identifiers out of QC file names, or set `STAN_STRIP_RUN_NAME=1` to send none. Serial numbers are stored server-side but never exposed in the API or downloads.
 - **SPD-first cohort bucketing** — cohorts are keyed on samples-per-day, not gradient minutes, because SPD directly encodes throughput intent. The layered SPD resolution chain reads Bruker method XML first, then TDF metadata, then gradient frame span, then filename tokens.
 - **All three modes share the same `stan.db` schema** — a run processed locally on an instrument PC looks identical in the database to one processed via SLURM on a cluster.
 
@@ -153,6 +153,8 @@ Full definitions, reference ranges, and formulas: [`docs/user_guide.md`](docs/us
 | Public dataset | [huggingface.co/datasets/brettsp/stan-benchmark](https://huggingface.co/datasets/brettsp/stan-benchmark) · CC BY 4.0 |
 
 To take part: put a pseudonym in `display_name` in `community.yml` and run `stan community-claim` (it emails a 6-digit code and stores an auth token), set `community_submit: true`, then run `stan submit-all` (or press **Sync** on the dashboard's Community tab). The watcher never submits by itself, so schedule `stan submit-all` if you want regular submissions. Submissions go through the HF Space relay — no HF token required on your end. Each install guide has the exact steps.
+
+DDA runs with ion-trap MS2 are searched locally but not sent to the benchmark for now (v1.2.28); they wait until the site shows them apart from Orbitrap MS2.
 
 Three tracks: Track A (DDA, PSM primary), Track B (DIA, precursor primary), Track C (both within 24 h from the same instrument — unlocks a six-axis radar fingerprint).
 
@@ -203,7 +205,7 @@ What ships today vs. what's still planned.
 | `detect_lc_system()` | Done | Evosep vs custom from `.d` method tree + TrayType; powers the LC filter on the community TIC overlay. |
 | Cohort attributes per run (v1.2.16, P3a) | Done | `lc_model` (`detect_lc_model`: Thermo DriverIds, Bruker HyStar method), `lc_flow` (`stan setup` / `add-watch --lc-flow` / dispatch.yml), `amount_source` (declared / parsed / assumed, `stan/community/amount.py`) and `faims` (`cv=` in Thermo scan filters) stamped at ingest and sent to the relay (1.7.0). Amount conflicts and amounts above 5,000 ng are held back from submission. PG gets the columns by `migrations/2026-10-05_runs_lc_faims.sql` (owner, pending); until then the PG writer skips them. Hive has no `fisher_py`, so Hive Thermo runs record FAIMS as unknown. |
 | Labs counted as facilities (v1.2.18, relay 1.9.0, P3c) | Done | Admin-written `identity/facilities.json` (`scripts/set_facilities.py`, `scripts/community_facilities.json`) maps an opaque id (`f1` = UC Davis) to a facility's lab names and its 'Anonymous Lab' window; `/api/leaderboard` publishes `facility`, and every lab count on the community page (and the TIC summaries) counts facilities. |
-| Read-time amount and FAIMS check (v1.2.17, relay 1.8.0, P3b) | Done | The relay works out `amount_check`, `faims` and `faims_source` from the private file name (never served). Runs whose file name contradicts the stored amount are held back from every range and ranking and listed under the submissions table; FAIMS runs form their own cohorts ("· FAIMS"), with no filter. Stored data unchanged (P4 corrects it). |
+| Read-time amount and FAIMS check (v1.2.17, relay 1.8.0, P3b) | Done | The relay works out `amount_check`, `faims` and `faims_source` from the run's file name, which the site and API never serve (it is in the public dataset; see Privacy above). Runs whose file name contradicts the stored amount are held back from every range and ranking and listed under the submissions table; FAIMS runs form their own cohorts ("· FAIMS"), with no filter. Stored data unchanged (P4 corrects it). |
 | Real acquisition-date preservation | Done | Bruker `analysis.tdf.AcquisitionDateTime` / Thermo `fisher_py` CreationDate, not insertion time. |
 | DIA-NN filename `--` sanitizer | Done | Junction/symlink workaround for the DIA-NN argv-parsing bug. |
 | Today TIC overlay | Done | `/api/today/tic-overview` powers the at-a-glance pump-and-spray view. |
