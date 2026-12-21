@@ -71,7 +71,7 @@ SCRIPT_PATH = Path(__file__).resolve()
 # sha256 of the Space's app.py that hf_space/app.py was last synced from:
 # Space commit d041ef68, SPACE_VERSION 1.1.0, vendored 2026-09-28.
 # `--record-base` rewrites this line after a verified deploy.
-RECORDED_BASE_SHA256 = "201f2d9045577d212f0c236a74463b442a65897daaca8ac2a5f1231141d1227d"
+RECORDED_BASE_SHA256 = "0e659e471846013016749b5bed64263ea1779ddd39373c1b628db4623bc1cdba"
 # The same for the Space's Dockerfile (unpinned pip installs at d041ef68).
 RECORDED_DOCKERFILE_SHA256 = "963a848c863615304108c022338bc4f85189745fe80d5bd005c6bfb564244dcc"
 
