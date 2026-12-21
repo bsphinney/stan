@@ -50,7 +50,7 @@ logger = logging.getLogger(__name__)
 # /api/version. Distinct from PINNED_DIANN_VERSION (a DIA-NN pin) and
 # from the STAN client version — the Space and the client release
 # independently. Bump on every deploy.
-SPACE_VERSION = "1.9.0"
+SPACE_VERSION = "1.9.1"
 
 # Fields a submission row keeps on the server but that no public response
 # may carry (community redesign D4, decision 5). run_name is the raw file
@@ -5478,7 +5478,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 </div>
 
 <div class="footer">
-    <p>STAN Community Benchmark &mdash; <a href="https://github.com/bsphinney/stan">open source</a>, built at the <a href="https://proteomics.ucdavis.edu">UC Davis Proteomics Core</a></p>
+    <p>STAN Community Benchmark &mdash; <a href="https://github.com/bsphinney/stan">source-available</a>, free for academic and non-profit use, built at the <a href="https://proteomics.ucdavis.edu">UC Davis Proteomics Core</a></p>
     <p style="margin-top: 0.25rem;">Data: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> &middot; Code: <a href="https://github.com/bsphinney/stan/blob/main/LICENSE">STAN Academic License</a> (free for academic and non-profit use; commercial use by written permission) &middot; Raw files are never uploaded &middot; Anonymous by default &middot; Emails are NEVER stored (only one-way hashes for verification) &middot; <a href="#join-fields">Every published field</a></p>
 </div>
 
@@ -5803,18 +5803,25 @@ function runLenText(rows) {
 }
 // The gradient a nanoLC run's SPD implies, by the glossary's rule
 // SPD = 1440 / (gradient minutes × 1.25), so gradient = 1440 / (1.25 × SPD).
-// The stored gradient_length_min is the whole run (44 min for a 30 min
-// gradient at 38 SPD), so a title leads with the gradient and gives the run
-// length second; "44 min run (~38 SPD)" next to "44 min run (~32 SPD)" read
-// as a contradiction.
+// A title leads with the gradient. The stored gradient_length_min is the
+// gradient itself for Thermo runs (corrected 2026-12, STAN 1.2.28) and the
+// whole run for older or other rows (44 min for a 30 min gradient at 38 SPD),
+// so the run length is given second only when it is longer than the gradient.
 function gradientMinOf(spd) { return Math.round(1440 / (1.25 * spd)); }
+// runLenText() for a nanoLC gradient, or '' when the stored lengths are the
+// gradient (within 2 min), where "~30 min gradient · 30 min run" would be wrong.
+function nanoLenText(spd, rows) {
+    const s = sortedNums((rows || []).map(r => Math.round(+r.gradient_length_min)).filter(v => v > 0));
+    if (!s.length || s[Math.round(0.9 * (s.length - 1))] <= gradientMinOf(spd) + 2) return '';
+    return runLenText(rows);
+}
 // A gradient's name: "Evosep 60 SPD", "~30 min gradient (38 SPD) · 44 min
 // run". Plain text: escape it before it reaches innerHTML.
 function gradLabel(lc, spd, rows) {
     const len = runLenText(rows || []);
     if (lc === 'evosep') return EVOSEP_METHODS[spd];
     if (lc === 'evosep_unv') return len ? `Evosep, ${len} (SPD ${spd} unverified)` : `Evosep (SPD ${spd} unverified)`;
-    if (lc === 'nanolc') { const g = `~${gradientMinOf(spd)} min gradient (${spd} SPD)`; return len ? `${g} · ${len}` : g; }
+    if (lc === 'nanolc') { const g = `~${gradientMinOf(spd)} min gradient (${spd} SPD)`, nl = nanoLenText(spd, rows); return nl ? `${g} · ${nl}` : g; }
     if (lc === 'unrec') return len ? `${spd} SPD, LC not recorded (${len})` : `${spd} SPD, LC not recorded`;
     return 'SPD not recorded';
 }
@@ -5825,7 +5832,7 @@ function gradShort(lc, spd, rows) {
     if (lc === 'evosep_unv') return `Evosep ${spd} SPD (unverified)`;
     if (lc === 'unrec') return `${spd} SPD, LC not recorded`;
     if (lc === 'nospd') return 'SPD not recorded';
-    return [`~${gradientMinOf(spd)} min gradient`, `${spd} SPD`, runLenText(rows || [])].filter(Boolean).join(' · ');
+    return [`~${gradientMinOf(spd)} min gradient`, `${spd} SPD`, nanoLenText(spd, rows)].filter(Boolean).join(' · ');
 }
 // FAIMS as the relay serves it (relay 1.8.0): the stored value, else true
 // from the file name, else null (not known); faims_source says which.
@@ -7514,7 +7521,7 @@ function ticPartName(p, spd) { return gradLabel(p[0], spd, ticLenRows(p[3])); }
 // For the menu, after "<SPD> SPD · ": "Evosep · 11 min run", "nanoLC · ~30 min
 // gradient · 44 min run". Mixed, each part shorter: "Evosep 44 min".
 function ticPartMenu(p, spd) {
-    const len = ticRunLen(p[3]);
+    const len = p[0] === 'nanolc' ? nanoLenText(spd, ticLenRows(p[3])) : ticRunLen(p[3]);
     const bits = [TIC_LC_NAME[p[0]]];
     if (p[0] === 'nanolc') bits.push(`~${gradientMinOf(spd)} min gradient`);
     if (len) bits.push(len);

@@ -421,11 +421,11 @@ def test_faims_runs_form_their_own_cohort(client, tmp_path):
     assert plain[0] == "hela|Orbitrap Fusion Lumos|DIA|nanolc:9|50" == got["plainKey"]   # as before 1.8.0
     assert faims[0] == "hela|Orbitrap Fusion Lumos|DIA|nanolc:9|50|faims"
     assert plain[2] == 6 and faims[2] == 5
-    assert plain[3] == "Orbitrap Fusion Lumos · DIA · ~128 min gradient (9 SPD) · 128 min run · 50 ng"
-    assert faims[3] == "Orbitrap Fusion Lumos · DIA · ~128 min gradient (9 SPD) · 128 min run · FAIMS · 50 ng"
+    assert plain[3] == "Orbitrap Fusion Lumos · DIA · ~128 min gradient (9 SPD) · 50 ng"
+    assert faims[3] == "Orbitrap Fusion Lumos · DIA · ~128 min gradient (9 SPD) · FAIMS · 50 ng"
     assert got["gradients"].count("nanolc:9") == 1                 # one gradient option: no FAIMS filter
-    assert "~128 min gradient (9 SPD) · 128 min run · FAIMS" in got["cards"]
-    assert "~128 min gradient (9 SPD) · 128 min run" in got["cards"]
+    assert "~128 min gradient (9 SPD) · FAIMS" in got["cards"]
+    assert "~128 min gradient (9 SPD)" in got["cards"]
     assert any("FAIMS" in r and "60,200" in r for r in got["best"])          # the FAIMS cohort's median, its own row
     assert any("FAIMS" not in r and "40,250" in r for r in got["best"])
     assert "FAIMS" in got["violin"]
@@ -580,7 +580,7 @@ def test_snapshot_holds_back_71_rows_and_marks_15_faims(client, hub, tmp_path):
     assert got["runs"] == "2,966"                                  # 3,035 before P3b
     for top in ("84,857", "84,461", "82,477", "69,682"):
         assert top not in got["table"] and top in got["held"]
-    assert "~96 min gradient (12 SPD) · 88 min run · FAIMS · 50 ng" in got["sparse"]
+    assert "~96 min gradient (12 SPD) · FAIMS · 50 ng" in got["sparse"]
     assert "~61 min gradient (19 SPD) · 88 min run · FAIMS · 50 ng" in got["sparse"]
     # the TIC summary counts only what the page counts
     s = _summary(client)

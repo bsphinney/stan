@@ -43,9 +43,9 @@ def test_space_version_is_1_3_0_or_later(client, relay):
     # (tests/test_relay_community_tic.py) 1.6.0, P3a (schema) 1.7.0, P3b
     # (read-time amount and FAIMS check, tests/test_relay_community_p3b.py) 1.8.0,
     # P3c (facilities, tests/test_relay_community_p3c.py) 1.9.0.
-    assert relay.SPACE_VERSION == "1.9.0"
-    assert client.get("/api/version").json()["version"] == "1.9.0"
-    assert "community site v1.9.0" in _page(client)
+    assert relay.SPACE_VERSION == "1.9.1"
+    assert client.get("/api/version").json()["version"] == "1.9.1"
+    assert "community site v1.9.1" in _page(client)
 
 
 def test_favicon_is_served_and_inline(client, relay):

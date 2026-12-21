@@ -11,6 +11,22 @@ deferred items: [`docs/V1_PRERELEASE_CHECKLIST.md`](docs/V1_PRERELEASE_CHECKLIST
 
 ---
 
+## [1.2.29] - 2026-12-21
+
+Community site only (`hf_space/app.py`, Space **1.9.1**). Nothing in the STAN
+client changes.
+
+- **Gradient names no longer repeat the gradient as a "run".** Thermo entries
+  now store the gradient itself, so "~30 min gradient (38 SPD) · 30 min run" was
+  wrong. The run length is shown only when it is more than 2 min longer than
+  the gradient.
+- **The footer says "source-available, free for academic and non-profit use"**
+  instead of "open source", to match the licence.
+- **Public benchmark data corrected the same day**: 245 Orbitrap DDA runs that
+  had been searched as DIA now carry their Sage DDA results, 235 entries were
+  removed (duplicates, runs whose mode could not be checked, or under 2,000
+  PSMs), and 1,910 Thermo gradient lengths were taken from the run itself.
+
 ## [1.2.28] - 2026-12-16
 
 - **DDA runs with ion-trap MS2 get their own Sage settings** (±0.35 Da fragment

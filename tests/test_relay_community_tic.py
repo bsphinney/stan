@@ -219,9 +219,9 @@ def _panel() -> str:
 def test_space_version_is_1_6_0_or_later(client, relay):
     # The TIC overlay shipped as 1.6.0; P3a (schema) as 1.7.0; P3b as 1.8.0;
     # P3c (facilities) is 1.9.0.
-    assert relay.SPACE_VERSION == "1.9.0"
-    assert client.get("/api/version").json()["version"] == "1.9.0"
-    assert "community site v1.9.0" in _page(client)
+    assert relay.SPACE_VERSION == "1.9.1"
+    assert client.get("/api/version").json()["version"] == "1.9.1"
+    assert "community site v1.9.1" in _page(client)
 
 
 def test_summary_shape(client, hub):
@@ -623,7 +623,7 @@ def test_menu_labels(client, hub, tmp_path):
         return out; }})()"""
     got = _run(client, tmp_path, scenario)["out"]
     assert got["all"] == [
-        "7 SPD · nanoLC · ~165 min gradient · 164 min run · 2 runs (no bands)",
+        "7 SPD · nanoLC · ~165 min gradient · 2 runs (no bands)",
         "36 SPD · Evosep · 44 min run (SPD unverified) · 1 run (no bands)",
         "38 SPD · nanoLC · ~30 min gradient · 44 min run · 5 runs",
         "60 SPD · Evosep 21–22 min + LC not recorded 21 min · 5 runs +1 identified-ion",
@@ -632,7 +632,7 @@ def test_menu_labels(client, hub, tmp_path):
     assert got["evosep"] == ["36 SPD · Evosep · 44 min run (SPD unverified) · 1 run (no bands)",
                              "60 SPD · Evosep · 21–22 min runs · 3 runs +1 identified-ion (no bands)",
                              "100 SPD · Evosep · 11 min run · 6 runs"]
-    assert got["custom"] == ["7 SPD · nanoLC · ~165 min gradient · 164 min run · 2 runs (no bands)",
+    assert got["custom"] == ["7 SPD · nanoLC · ~165 min gradient · 2 runs (no bands)",
                              "38 SPD · nanoLC · ~30 min gradient · 44 min run · 5 runs"]
     assert "60 SPD, all LC systems" in got["take60"]
     assert "<b>All mixes gradients here:</b> Evosep 21–22 min (3 + 1 identified-ion) + LC not recorded 21 min (2)." in got["take60"]
@@ -870,7 +870,7 @@ def _tic_regions(html: str) -> dict[str, str]:
 # Pinned from this change (relay 1.6.0). A later change to the TIC overlay
 # recomputes these with _tic_regions() and says why.
 TIC_PINS = {
-    "tic_js": "380da8949d87626ed9577c9fd22a498ce8cff8fb910f6a6126140956192b610d",
+    "tic_js": "ba7fd8ea44dbbaf5f469c856872c6351ba1c3630146ea81503ff27a7eb512280",
     "tic_card": "38f19e7f2296e5bd836365697017232fbc630c1b93dae2aa23cc581fa16d47f7",
     "tic_css": "18a1978daa0909a01c7f957d55d014cf3d7270503f71fe4a7401384d5d8c9e88",
 }

@@ -137,9 +137,9 @@ def test_space_version_is_1_4_0_or_later(client, relay):
     # P2b shipped as 1.4.0, P2c as 1.5.0; the TIC overlay
     # (tests/test_relay_community_tic.py) 1.6.0, P3a (schema) 1.7.0, P3b 1.8.0,
     # P3c (facilities) 1.9.0.
-    assert relay.SPACE_VERSION == "1.9.0"
-    assert client.get("/api/version").json()["version"] == "1.9.0"
-    assert "community site v1.9.0" in _page(client)
+    assert relay.SPACE_VERSION == "1.9.1"
+    assert client.get("/api/version").json()["version"] == "1.9.1"
+    assert "community site v1.9.1" in _page(client)
 
 
 def test_sticky_bar_markup_and_css(client):
@@ -286,6 +286,21 @@ def test_b2_cohort_key(client, tmp_path):
     assert amounts == ["unk", "unk", "le25", "le25", "50", "50", "50", "100_250", "100_250", "gt250", "gt250"]
     assert lens == "44 min run"          # the 10th-90th percentile of the stored lengths
     assert key == "hela|timsTOF HT|DIA|evosep:60|50" and cached
+
+
+def test_nanolc_label_drops_run_length_that_is_the_gradient(client, tmp_path):
+    """Thermo rows store the gradient itself since the 2026-12 correction, so
+    "~30 min gradient (38 SPD) · 30 min run" would call a gradient a run. The
+    length shows only when it is more than 2 min longer than the gradient."""
+    scenario = """(() => {
+        const r = g => [{ gradient_length_min: g }];
+        return [gradLabel('nanolc', 38, r(30)), gradShort('nanolc', 38, r(30)), gradLabel('nanolc', 38, r(32)),
+                gradLabel('nanolc', 38, r(44)), gradShort('nanolc', 38, r(44)), gradLabel('nanolc', 38, [])];
+    })()"""
+    assert _run(client, tmp_path, scenario) == [
+        "~30 min gradient (38 SPD)", "~30 min gradient · 38 SPD", "~30 min gradient (38 SPD)",
+        "~30 min gradient (38 SPD) · 44 min run", "~30 min gradient · 38 SPD · 44 min run", "~30 min gradient (38 SPD)",
+    ]
 
 
 @needs_node

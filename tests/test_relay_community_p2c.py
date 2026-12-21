@@ -188,9 +188,9 @@ def test_space_version_is_1_5_0_or_later(client, relay):
     # as 1.6.0; P3a (schema, tests/test_relay_community_p3a.py) as 1.7.0; P3b
     # (tests/test_relay_community_p3b.py) as 1.8.0; P3c (facilities,
     # tests/test_relay_community_p3c.py) is 1.9.0.
-    assert relay.SPACE_VERSION == "1.9.0"
-    assert client.get("/api/version").json()["version"] == "1.9.0"
-    assert "community site v1.9.0" in _page(client)
+    assert relay.SPACE_VERSION == "1.9.1"
+    assert client.get("/api/version").json()["version"] == "1.9.1"
+    assert "community site v1.9.1" in _page(client)
 
 
 def test_where_anchor_is_the_lookup_and_the_ranges_follow(client):
@@ -264,7 +264,7 @@ def test_lookup_code_makes_no_network_storage_or_address_call(client):
 P2A_RULES = {
     "dedupe_heldback_js": "0c42bc64f1fba0d31f5bd3fd6aced720006bdb03a324ba0a2485ce0ec83f75b3",
     "colkey_js": "ef38cfffa182968c2943f074ad5d7f67b596922d45e50385cce02d931034719c",
-    "cohort_key_js": "6f3c3aa443556346d7d7a56634fb7590df770ed133c568b5afef4cb429f4d2a8",
+    "cohort_key_js": "138c04f5c0429ea1790bc2536946ba681ee2e2380c3e7d773c2be54f9d979c39",
     # the view state and PANELS, with P2c's one 'lookup' line taken out
     "view_state_js": "fc3b5b7964de0e86a1383d9014312957cce263cba5371b01c6df6cb32bc8efb2",
 }
