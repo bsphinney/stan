@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Academic-blue.svg" alt="License: STAN Academic"></a>
   <a href="https://creativecommons.org/licenses/by/4.0/"><img src="https://img.shields.io/badge/Data_License-CC_BY_4.0-green.svg" alt="Dataset: CC BY 4.0"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+"></a>
-  <a href="https://github.com/bsphinney/stan/stargazers"><img src="https://img.shields.io/github/stars/bsphinney/stan?style=flat&color=DAAA00" alt="GitHub stars"></a>
+  <a href="https://github.com/bsphinney/stan"><img src="https://img.shields.io/github/stars/bsphinney/stan?style=social" alt="Star STAN on GitHub"></a>
 </p>
 
 <p align="center">
@@ -21,6 +21,8 @@
   <a href="https://community.stan-proteomics.org/arcade"><b>Arcade</b></a> ·
   <a href="https://community.stan-proteomics.org/museum"><b>Museum</b></a>
 </p>
+
+<p align="center">⭐ <b>Find STAN useful?</b> <a href="https://github.com/bsphinney/stan">Star the repo</a> with the <b>Star</b> button at the top right of this page. It takes one click and helps other labs find it.</p>
 
 STAN watches the place where your instruments' finished raw files land, runs a standardized DIA-NN or Sage search on every HeLa QC injection, and scores the result against your instrument's historical cohort. It can also gate each run against pass/fail thresholds you write (none ship, so every run passes until you do). A web dashboard tracks everything. Community benchmark submission is opt-in.
 
@@ -524,7 +526,10 @@ Open an issue for design discussion first, then submit a PR. Run `ruff check sta
 | | |
 |---|---|
 | GitHub | <https://github.com/bsphinney/stan> |
+| ⭐ Star STAN | Open <https://github.com/bsphinney/stan> and click **Star** at the top right |
 | Live dashboard (UC Davis, read-only) | <https://ucd.stan-proteomics.org> |
 | Community dashboard | <https://community.stan-proteomics.org> · <https://huggingface.co/spaces/brettsp/stan> |
 | Community dataset | <https://huggingface.co/datasets/brettsp/stan-benchmark> |
 | DE-LIMP (sister project) | <https://github.com/bsphinney/DE-LIMP> |
+
+<p align="center">⭐ If STAN saved you an instrument-day, <a href="https://github.com/bsphinney/stan">give it a star</a>. Stars are how other labs find it.</p>
