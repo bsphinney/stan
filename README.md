@@ -1,22 +1,136 @@
 <p align="center">
-  <img src="stan/dashboard/public/icons/icon-512.png" alt="STAN" width="180" height="180">
+  <a href="https://community.stan-proteomics.org"><img src="docs/screenshots/stan-banner.png" alt="STAN: automated QC for proteomics mass spectrometers. Know your instrument." width="880"></a>
 </p>
 
-# STAN — Standardized proteomic Throughput ANalyzer
+<h1 align="center">STAN — Standardized proteomic Throughput ANalyzer</h1>
 
-> *Know your instrument.*
+<p align="center"><em>Know your instrument.</em></p>
 
-[![License: STAN Academic](https://img.shields.io/badge/License-Academic-blue.svg)](LICENSE)
-[![Dataset: CC BY 4.0](https://img.shields.io/badge/Data_License-CC_BY_4.0-green.svg)](https://creativecommons.org/licenses/by/4.0/)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Academic-blue.svg" alt="License: STAN Academic"></a>
+  <a href="https://creativecommons.org/licenses/by/4.0/"><img src="https://img.shields.io/badge/Data_License-CC_BY_4.0-green.svg" alt="Dataset: CC BY 4.0"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+"></a>
+  <a href="https://github.com/bsphinney/stan/stargazers"><img src="https://img.shields.io/github/stars/bsphinney/stan?style=flat&color=DAAA00" alt="GitHub stars"></a>
+</p>
 
-**Version**: see [CHANGELOG.md](CHANGELOG.md) for the current release (first public release: 1.0.0, 2026-05-30)  
-**Author**: Brett Stanley Phinney, UC Davis Proteomics Core  
-**License**: STAN Academic License (free for academic/non-profit use; see [LICENSE](LICENSE))
+<p align="center">
+  <a href="https://community.stan-proteomics.org"><b>Community benchmark</b></a> ·
+  <a href="https://ucd.stan-proteomics.org"><b>Live dashboard (UC Davis)</b></a> ·
+  <a href="#quick-install--pick-your-mode"><b>Install</b></a> ·
+  <a href="docs/user_guide.md"><b>User guide</b></a> ·
+  <a href="https://community.stan-proteomics.org/arcade"><b>Arcade</b></a> ·
+  <a href="https://community.stan-proteomics.org/museum"><b>Museum</b></a>
+</p>
+
+STAN watches the place where your instruments' finished raw files land, runs a standardized DIA-NN or Sage search on every HeLa QC injection, and scores the result against your instrument's historical cohort. It can also gate each run against pass/fail thresholds you write (none ship, so every run passes until you do). A web dashboard tracks everything. Community benchmark submission is opt-in.
+
+**Author**: Brett Stanley Phinney, UC Davis Proteomics Core · **Version**: see [CHANGELOG.md](CHANGELOG.md) (first public release: 1.0.0, 2026-05-30) · **License**: [STAN Academic License](LICENSE), free for academic and non-profit use
 
 > 📖 **Installing STAN?** [Give it to an AI coding agent](#quick-install--pick-your-mode): copy one prompt, and it adapts the install to your lab. For daily use, the dashboard tour and troubleshooting, see the [**User Guide**](docs/user_guide.md).
 
-STAN watches the place where your instruments' finished raw files land, runs a standardized DIA-NN or Sage search on every HeLa QC injection, and scores the result against your instrument's historical cohort. It can also gate each run against pass/fail thresholds you write (none ship, so every run passes until you do). A web dashboard tracks everything. Community benchmark submission is opt-in.
+---
+
+## See it running
+
+Every screenshot below is from a live, public site: the UC Davis Proteomics Core's own dashboard at [ucd.stan-proteomics.org](https://ucd.stan-proteomics.org) and the community benchmark at [community.stan-proteomics.org](https://community.stan-proteomics.org). Click any image to open it full size.
+
+### The dashboard: one instrument's health at a glance
+
+<p align="center">
+  <a href="docs/screenshots/dashboard-this-week.png"><img src="docs/screenshots/dashboard-this-week.png" alt="This Week's QCs tab: a DIA window drift alert above per-run gauges for precursors, peptides, proteins and IPS" width="880"></a>
+</p>
+
+**This Week's QCs.** Each HeLa run is placed against that instrument's own history, and problems are named at the top of the page. Here STAN has flagged diaPASEF window drift on the timsTOF HT.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/screenshots/dashboard-ion-cloud.png"><img src="docs/screenshots/dashboard-ion-cloud.png" alt="Ion cloud for a healthy run: ions sit inside the diaPASEF isolation windows"></a>
+<br><b>Ion mobility cloud, healthy run.</b> MS1 features by charge state, plotted over the diaPASEF isolation windows. The ions sit inside the windows.
+</td>
+<td width="50%" valign="top">
+<a href="docs/screenshots/dashboard-ion-cloud-drifted.png"><img src="docs/screenshots/dashboard-ion-cloud-drifted.png" alt="Ion cloud for a drifted run: the ion band has slipped below the isolation windows"></a>
+<br><b>Ion mobility cloud, drifted run.</b> Two days later the ion band has slipped below the windows, and the run identified far fewer precursors. STAN scores this on every Bruker DIA run.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/screenshots/dashboard-peg-watch.png"><img src="docs/screenshots/dashboard-peg-watch.png" alt="PEG Watch tab: PEG share of MS1 over time with contamination episodes marked"></a>
+<br><b>PEG contamination.</b> PEG Watch tracks the polyethylene-glycol ladder in every QC run, marks contamination episodes, and shows which oligomers are present.
+</td>
+<td width="50%" valign="top">
+<a href="docs/screenshots/dashboard-trends.png"><img src="docs/screenshots/dashboard-trends.png" alt="Trends tab: precursors, peptides and proteins over time by gradient"></a>
+<br><b>Trends.</b> Precursors, peptides, proteins, IPS, peak width, mass accuracy and more over time, split by gradient, with maintenance events marked.
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <a href="docs/screenshots/dashboard-tic-overlay.png"><img src="docs/screenshots/dashboard-tic-overlay.png" alt="TIC overlay of the last seven days of QC runs" width="880"></a>
+</p>
+
+**TIC overlay.** The last week's chromatograms on one plot, filterable by QC, sample or blank and by gradient. A trace that leaves the pack points to the LC or the spray.
+
+### Maintenance, LC health and utilization
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/screenshots/dashboard-maintenance-calendar.png"><img src="docs/screenshots/dashboard-maintenance-calendar.png" alt="Maintenance and downtime calendar across three instruments"></a>
+<br><b>Maintenance and downtime calendar.</b> Column changes, source cleans, calibrations, PMs and downtime spans for every instrument on one timeline.
+</td>
+<td width="50%" valign="top">
+<a href="docs/screenshots/dashboard-utilization.png"><img src="docs/screenshots/dashboard-utilization.png" alt="Instrument health tiles, monthly acquisition throughput and duty cycle"></a>
+<br><b>Utilization.</b> Acquisitions, success rate, monthly throughput and duty cycle, read from the instrument's own acquisition history.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/screenshots/dashboard-evosep-column-health.png"><img src="docs/screenshots/dashboard-evosep-column-health.png" alt="Evosep column health panel with backpressure statistics and flagged runs"></a>
+<br><b>Evosep column health.</b> Backpressure from the Evosep's own logs gives days and injections on the column, and flags clogs and unseated Evotips run by run.
+</td>
+<td width="50%" valign="top">
+<a href="docs/screenshots/dashboard-plate-96well.png"><img src="docs/screenshots/dashboard-plate-96well.png" alt="96-well plate view showing which wells completed"></a>
+<br><b>96-well plate view.</b> The latest plate from the acquisition queue, well by well: completed, failed or still running.
+</td>
+</tr>
+</table>
+
+### The community benchmark: how does your instrument compare?
+
+<p align="center">
+  <a href="https://community.stan-proteomics.org"><img src="docs/screenshots/community-home.png" alt="Community benchmark home page with run, lab and instrument counts" width="880"></a>
+</p>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/screenshots/community-reference-ranges.png"><img src="docs/screenshots/community-reference-ranges.png" alt="Reference range cards per instrument, gradient and load"></a>
+<br><b>Reference ranges.</b> One card per instrument model, gradient and load: the median and middle half of precursors, peptides and proteins.
+</td>
+<td width="50%" valign="top">
+<a href="docs/screenshots/community-depth-by-platform.png"><img src="docs/screenshots/community-depth-by-platform.png" alt="Violin plots of identification depth by platform and gradient"></a>
+<br><b>Identification depth by platform.</b> One violin per instrument and gradient, so like is compared only with like.
+</td>
+</tr>
+</table>
+
+The benchmark is young: today almost every run comes from one facility. [Add your lab](https://community.stan-proteomics.org/#join) and the ranges become a real cross-lab reference. Only run-level metrics leave your building; see [Community benchmark](#community-benchmark).
+
+### And because QC runs take a while
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="https://community.stan-proteomics.org/arcade"><img src="docs/screenshots/arcade.png" alt="STAN Arcade: Keratin Invaders, m/zork, KarateMass and Mass Match"></a>
+<br><b>The Arcade.</b> Keratin Invaders, m/zork, KarateMass, Mass Match and Core Defense, built into the dashboard, with a high-score board.
+</td>
+<td width="50%" valign="top">
+<a href="https://community.stan-proteomics.org/museum"><img src="docs/screenshots/museum.png" alt="STAN Historical Mass Spec QC Museum"></a>
+<br><b>The Museum.</b> Two decades of QC injections at the UC Davis Proteomics Core, from the LTQ ion trap to today.
+</td>
+</tr>
+</table>
 
 ---
 
@@ -166,6 +280,9 @@ Three tracks: Track A (DDA, PSM primary), Track B (DIA, precursor primary), Trac
 
 What ships today vs. what's still planned.
 
+<details>
+<summary><b>Show the full status table</b></summary>
+
 | Component | Status | Notes |
 |---|---|---|
 | CLI (65 commands) | Done | Full list in `docs/user_guide.md`. |
@@ -236,11 +353,16 @@ What ships today vs. what's still planned.
 | Auto-start `stan watch` as a Windows service | Planned | `stan.bat` supervises the watcher when running, but still requires the operator to double-click it. A Windows Scheduled Task (`stan install-service`) that starts at login/boot without any manual step is not yet shipped. |
 | Mobile PWA (install) | Partial | Installable PWA shipped — `manifest.json` + icons + iOS "Add to Home Screen" meta (full-screen, app icon). Service worker (offline) + push-on-FAIL not yet shipped. Setup in `docs/user_guide.md`. |
 
+</details>
+
 ---
 
 ## Roadmap / TODO
 
 The shortlist of things actively being worked on or queued. (Bug fixes and shipped features have been moved out of this list — see Implementation Status above.)
+
+<details>
+<summary><b>Show the roadmap</b></summary>
 
 **High priority**
 
@@ -283,6 +405,8 @@ The shortlist of things actively being worked on or queued. (Bug fixes and shipp
   - Still to build: the relay endpoint that accepts shared entries, the
     MTBF/availability/recovery-time maths, and automatic heartbeat-gap
     detection to complement manually-marked downtime.
+
+</details>
 
 ---
 
@@ -353,6 +477,7 @@ Open an issue for design discussion first, then submit a PR. Run `ruff check sta
 | | |
 |---|---|
 | GitHub | <https://github.com/bsphinney/stan> |
+| Live dashboard (UC Davis, read-only) | <https://ucd.stan-proteomics.org> |
 | Community dashboard | <https://community.stan-proteomics.org> · <https://huggingface.co/spaces/brettsp/stan> |
 | Community dataset | <https://huggingface.co/datasets/brettsp/stan-benchmark> |
 | DE-LIMP (sister project) | <https://github.com/bsphinney/DE-LIMP> |
