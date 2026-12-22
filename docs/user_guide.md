@@ -133,7 +133,7 @@ Then open `http://localhost:8421` in Chrome, Edge, or Firefox. You'll see nine t
 | **Config** | Per-instrument configuration summary |
 | **Community** | Community benchmark opt-in and submission status |
 | **Arcade** | Leaderboard games built on community benchmark data |
-| **Museum** | Interactive historical QC archive — 999 BSA injections 2005–2022, all instrument eras |
+| **Museum** | Interactive historical QC archive — 28,812 BSA/HSA QC injections 2005–2026, all instrument eras |
 
 ---
 
@@ -254,7 +254,7 @@ board.
 
 ### Museum
 
-An interactive historical QC archive celebrating 999 BSA injections collected at the UC Davis Proteomics Core from 2005 to 2022 — spanning every instrument era from the LTQ ion trap through the Q-Exactive Plus. The page is a standalone HTML file (`stan/dashboard/public/museum.html`) that loads from `/static/museum.html` in the iframe.
+An interactive historical QC archive celebrating 28,812 BSA/HSA QC injections collected at the UC Davis Proteomics Core from 2005 to 2026 — spanning every instrument era from the LTQ ion trap through the Q-Exactive Plus. The page is a standalone HTML file (`stan/dashboard/public/museum.html`) that loads from `/static/museum.html` in the iframe.
 
 **What the museum shows:**
 

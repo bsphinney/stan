@@ -138,20 +138,46 @@ Every screenshot below is from a live, public site: the UC Davis Proteomics Core
 
 The benchmark is young: today almost every run comes from one facility. [Add your lab](https://community.stan-proteomics.org/#join) and the ranges become a real cross-lab reference. Only run-level metrics leave your building; see [Community benchmark](#community-benchmark).
 
-### And because QC runs take a while
+### The Arcade: because QC runs take a while
+
+Five games are built into the dashboard, with a high-score board. [Play them in your browser](https://community.stan-proteomics.org/arcade).
 
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="https://community.stan-proteomics.org/arcade"><img src="docs/screenshots/arcade.png" alt="STAN Arcade: Keratin Invaders, m/zork, KarateMass and Mass Match"></a>
-<br><b>The Arcade.</b> Keratin Invaders, m/zork, KarateMass, Mass Match and Core Defense, built into the dashboard, with a high-score board.
+<a href="https://community.stan-proteomics.org/static/keratin-invaders.html"><img src="docs/screenshots/arcade-keratin-invaders.png" alt="Keratin Invaders: rows of keratin contaminants descending on a HEPA filter"></a>
+<br><b>Keratin Invaders.</b> Filter the hair before it ruins your HeLa digest. Cats have three times the hit points, because cat hair is forever.
 </td>
 <td width="50%" valign="top">
-<a href="https://community.stan-proteomics.org/museum"><img src="docs/screenshots/museum.png" alt="STAN Historical Mass Spec QC Museum"></a>
-<br><b>The Museum.</b> Two decades of QC injections at the UC Davis Proteomics Core, from the LTQ ion trap to today.
+<a href="https://community.stan-proteomics.org/static/mzork.html"><img src="docs/screenshots/arcade-mzork.png" alt="m/zork: a green-on-black text adventure set in a proteomics core"></a>
+<br><b>m/zork.</b> A text adventure in a proteomics core at 11:47 PM. The master DIA-NN library has gone missing.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://community.stan-proteomics.org/static/massmatch.html"><img src="docs/screenshots/arcade-mass-match.png" alt="Mass Match: a match-3 board of mass spectrometer tiles"></a>
+<br><b>Mass Match.</b> Match three instruments and keep the PEG off your column.
+</td>
+<td width="50%" valign="top">
+<a href="https://community.stan-proteomics.org/static/coredefense.html"><img src="docs/screenshots/arcade-core-defense.png" alt="Core Defense: a tower defense map from the autosampler to the mass spec"></a>
+<br><b>Core Defense.</b> Tower defense where the creeps are keratin, PEG, salt and air bubbles, and nothing gets to the mass spec.
 </td>
 </tr>
 </table>
+
+<p align="center">
+  <a href="https://community.stan-proteomics.org/static/karatemass.html"><img src="docs/screenshots/arcade-karatemass.png" alt="KarateMass: two fighters facing off, DIA-NN versus an LCQ Deca XP" width="880"></a>
+</p>
+
+**KarateMass.** Earn your belt one instrument at a time, from the LCQ Deca XP up to the Astral. Each opponent fights only with the MS2 modes its real instrument supports.
+
+### The Museum
+
+<p align="center">
+  <a href="https://community.stan-proteomics.org/museum"><img src="docs/screenshots/museum.png" alt="STAN Historical Mass Spec QC Museum" width="880"></a>
+</p>
+
+Two decades of QC injections at the UC Davis Proteomics Core, from the LTQ ion trap to today: an instrument timeline, a long-run trend chart and BSA coverage maps.
 
 ---
 
@@ -213,7 +239,7 @@ Open `http://localhost:8421` after `stan dashboard`. The main tabs:
 - **Config** — live view of `instruments.yml` and `thresholds.yml`.
 - **Community** — your benchmark standing within your cohort, submission log, TIC overlay vs. community runs, and a **Sync** button that pushes eligible runs to the public benchmark (pseudonym generated on first use; the count shown is what would actually be sent).
 - **Arcade** — retro mini-games with global community leaderboard (opt-in).
-- **Museum** — interactive historical QC archive: 999 BSA injections from 2005–2022 across every instrument era the UC Davis Proteomics Core has operated, searched with Sage v0.14.7. Timeline, trend chart, coverage maps, and "Then vs Now" comparison panel. See `docs/MUSEUM_DEPLOY.md` to deploy the standalone page to the community HF Space.
+- **Museum** — interactive historical QC archive: 28,812 unique BSA/HSA QC injections (2005–2026) and 8,918 HeLa QC runs across every instrument era the UC Davis Proteomics Core has operated, with the searched BSA runs done in Sage v0.14.7. Timeline, trend chart, coverage maps, and "Then vs Now" comparison panel. See `docs/MUSEUM_DEPLOY.md` to deploy the standalone page to the community HF Space.
 
 ---
 
@@ -322,7 +348,7 @@ What ships today vs. what's still planned.
 | Parallel ingest sharding | Done | `stan ingest-orphans --shard N/M` for SLURM-array recovery of orphaned parquets. |
 | FastAPI dashboard backend | Done | All routes wired (runs, trends, instruments, thresholds, fleet, community, PEG, drift, 4DFF, sample-health, hide). Swagger at `/docs`. |
 | Single-file React dashboard | Done | `stan/dashboard/public/index.html`, React + Babel via CDN. Tabs listed under "The dashboard" above. |
-| Historical QC Museum | Done | `stan/dashboard/public/museum.html` — 999 BSA injections 2005–2022, Sage-searched; timeline, trend chart (log-scale), BSA coverage maps, Then vs Now table. Deploy guide: `docs/MUSEUM_DEPLOY.md`. |
+| Historical QC Museum | Done | `stan/dashboard/public/museum.html` — 28,812 unique BSA/HSA QC injections 2005–2026 and 8,918 HeLa runs, the searched subset in Sage; timeline, trend chart (log-scale), BSA coverage maps, Then vs Now table. Deploy guide: `docs/MUSEUM_DEPLOY.md`. |
 | Setup wizard | Done | 6 questions, dedupes `instruments.yml`, offers baseline at the end. |
 | Baseline builder | Done | Recursive discovery, auto-detect gradient/LC, pre-flight DIA-NN/Sage tests, resume on interrupt, scheduling (now / tonight / weekend). |
 | Windows installer + updater | Done | `stan.bat` — single entry point: installs on first run, self-updates on every run, supervises the watcher. `install-stan.bat` handles the one-time install step internally. |
