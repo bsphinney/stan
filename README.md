@@ -32,7 +32,7 @@ STAN watches the place where your instruments' finished raw files land, runs a s
 
 ## See it running
 
-Every screenshot below is from a live, public site: the UC Davis Proteomics Core's own dashboard at [ucd.stan-proteomics.org](https://ucd.stan-proteomics.org) and the community benchmark at [community.stan-proteomics.org](https://community.stan-proteomics.org). Click any image to open it full size.
+Every screenshot below is from a live, public site: the UC Davis Proteomics Core's own dashboard at [ucd.stan-proteomics.org](https://ucd.stan-proteomics.org) and the community benchmark at [community.stan-proteomics.org](https://community.stan-proteomics.org). The high-throughput plate and the maintenance log are the real dashboard showing simulated data, because the live ones name customers and staff. Click any image to open it full size.
 
 ### The dashboard: one instrument's health at a glance
 
@@ -76,8 +76,8 @@ Every screenshot below is from a live, public site: the UC Davis Proteomics Core
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="docs/screenshots/dashboard-maintenance-calendar.png"><img src="docs/screenshots/dashboard-maintenance-calendar.png" alt="Maintenance and downtime calendar across three instruments"></a>
-<br><b>Maintenance and downtime calendar.</b> Column changes, source cleans, calibrations, PMs and downtime spans for every instrument on one timeline.
+<a href="docs/screenshots/dashboard-maintenance.png"><img src="docs/screenshots/dashboard-maintenance.png" alt="Maintenance and downtime calendar with its event log (simulated entries)"></a>
+<br><b>Maintenance and downtime.</b> Column changes, source cleans, calibrations, PMs and downtime spans for every instrument on one timeline, with the log underneath. STAN adds its own entries when it detects a clog. <i>Simulated entries.</i>
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/dashboard-utilization.png"><img src="docs/screenshots/dashboard-utilization.png" alt="Instrument health tiles, monthly acquisition throughput and duty cycle"></a>
@@ -92,6 +92,27 @@ Every screenshot below is from a live, public site: the UC Davis Proteomics Core
 <td width="50%" valign="top">
 <a href="docs/screenshots/dashboard-plate-96well.png"><img src="docs/screenshots/dashboard-plate-96well.png" alt="96-well plate view showing which wells completed"></a>
 <br><b>96-well plate view.</b> The latest plate from the acquisition queue, well by well: completed, failed or still running.
+</td>
+</tr>
+</table>
+
+### High-throughput plates
+
+<p align="center">
+  <a href="docs/screenshots/dashboard-ht-plate.png"><img src="docs/screenshots/dashboard-ht-plate.png" alt="HT tab: a 96-well plate coloured by total ion current, with HeLa standards and flagged wells (simulated submission)" width="880"></a>
+</p>
+
+**The HT tab.** Enter a submission number and STAN lays every run out on its 96-well plate, coloured by signal. HeLa standards in the queue are marked, edge wells are compared with the interior, and wells that look unlike their plate-mates are outlined. *Simulated submission.*
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/screenshots/dashboard-ht-queue-trend.png"><img src="docs/screenshots/dashboard-ht-queue-trend.png" alt="Queue trend: HeLa standards and sample signal by injection order (simulated)"></a>
+<br><b>Queue trend.</b> The HeLa standards across the queue show whether the instrument is losing depth as the plate runs.
+</td>
+<td width="50%" valign="top">
+<a href="docs/screenshots/dashboard-ht-rerun.png"><img src="docs/screenshots/dashboard-ht-rerun.png" alt="Needs re-run list with the numbers behind each flag (simulated)"></a>
+<br><b>Needs re-run.</b> Each flagged sample comes with its well and the numbers behind the flag, and the list exports as a ready-made sample queue.
 </td>
 </tr>
 </table>
