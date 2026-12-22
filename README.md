@@ -66,10 +66,10 @@ Every screenshot below is from a live, public site: the UC Davis Proteomics Core
 </table>
 
 <p align="center">
-  <a href="docs/screenshots/dashboard-tic-overlay.png"><img src="docs/screenshots/dashboard-tic-overlay.png" alt="TIC overlay of the last seven days of QC runs" width="880"></a>
+  <a href="docs/screenshots/dashboard-tic-overlay.png"><img src="docs/screenshots/dashboard-tic-overlay.png" alt="TIC overlay of the last seven days of 60 SPD QC runs" width="880"></a>
 </p>
 
-**TIC overlay.** The last week's chromatograms on one plot, filterable by QC, sample or blank and by gradient. A trace that leaves the pack points to the LC or the spray.
+**TIC overlay.** The last week's chromatograms on one plot, filterable by QC, sample or blank and by gradient. Shown here: the week's 15 QC runs at 60 SPD. A trace that leaves the pack points to the LC or the spray.
 
 ### Maintenance, LC health and utilization
 
